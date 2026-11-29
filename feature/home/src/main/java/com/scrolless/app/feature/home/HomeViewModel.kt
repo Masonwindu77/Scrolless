@@ -27,6 +27,7 @@ import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.core.model.usage.DailyUsageTotal
 import com.scrolless.app.core.model.usage.calculateWeekdayAverages
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.core.util.combine
@@ -64,6 +65,7 @@ class HomeViewModel @Inject constructor(
     private val userSettingsStore: UserSettingsStore,
     private val blockingConfigRepository: BlockingConfigRepository,
     private val sessionSegmentStore: SessionSegmentStore,
+    private val reelCountStore: ReelCountStore,
 ) : ViewModel() {
 
     private val _selectedAveragePeriod = MutableStateFlow(UsageAveragePeriod.LAST_WEEK)
@@ -164,15 +166,21 @@ class HomeViewModel @Inject constructor(
         }
         .distinctUntilChanged()
 
+    private val reelSummary = currentDate.flatMapLatest { today ->
+        reelCountStore.observeRange(today.minusDays(6), today).map { counts -> buildReelSummary(today, counts) }
+    }
+
     private val usageSnapshot = combine(
         currentBlockingConfig,
         currentDate.flatMapLatest { date -> sessionSegmentStore.observeTotalDuration(date) },
         sessionSegmentsForCurrentDay,
-    ) { blockingConfig, currentUsage, usageSegment ->
+        reelSummary,
+    ) { blockingConfig, currentUsage, usageSegment, reels ->
         UsageSnapshot(
             blockingConfig = blockingConfig,
             currentUsage = currentUsage,
             sessionSegment = usageSegment,
+            reels = reels,
         )
     }
 
@@ -222,6 +230,7 @@ class HomeViewModel @Inject constructor(
             listSessionSegments = usage.sessionSegment,
             usageAnalytics = analytics,
             averagePeriod = averagePeriod,
+            reels = usage.reels,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -442,6 +451,7 @@ data class HomeUiState(
     val listSessionSegments: List<SessionSegment> = emptyList(),
     val usageAnalytics: UsageAnalyticsUiState = UsageAnalyticsUiState(),
     val averagePeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
+    val reels: ReelSummary = ReelSummary(),
 )
 
 private fun buildUsageAnalyticsUiState(
@@ -550,4 +560,9 @@ private fun IntervalUsage.emitUntilExpired(lengthMillis: Long): Flow<IntervalUsa
     }
 }
 
-private data class UsageSnapshot(val blockingConfig: BlockingConfig, val currentUsage: Long, val sessionSegment: List<SessionSegment>)
+private data class UsageSnapshot(
+    val blockingConfig: BlockingConfig,
+    val currentUsage: Long,
+    val sessionSegment: List<SessionSegment>,
+    val reels: ReelSummary,
+)
