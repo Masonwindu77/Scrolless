@@ -3,6 +3,19 @@
 Repo: https://github.com/Masonwindu77/Scrolless
 Base: upstream Scrolless `main` at `d4e8f81` (Nov 11, 2026)
 
+This is the entry point for anyone, person or agent, working on the reel counter. Read "Status" and "Rules" first, then the section for your task.
+
+## Status
+
+| Piece | State |
+|---|---|
+| Phase 0: probe the swipe signal | Done |
+| Phase 1: reel counter | Next (Instagram and Facebook) |
+| Phase 2: kick out at the next swipe | Not started |
+| Phase 3: the interrupter | Not started |
+
+Tasks outside the phases are tracked as [issues on the fork](https://github.com/Masonwindu77/Scrolless/issues). If your task is an issue, the issue wins where it differs from this file.
+
 ## Summary
 
 Scrolless already detects when you're inside Reels/Shorts/TikTok and tracks **time**. This fork adds three things, built in order:
@@ -13,88 +26,96 @@ Scrolless already detects when you're inside Reels/Shorts/TikTok and tracks **ti
 
 Phase 1 is the foundation. Phases 2 and 3 both depend on the same "new reel" signal.
 
-Rules for every phase:
-- No network. The app must never get the INTERNET permission.
+## Rules
+
+### Privacy and the public repo
+
+- The repo is **public**. Never publish the owner's phone model, app versions or data from test runs: not in commits, code comments, test names or test data, docs, issues or PR text. View IDs and counting rules are fine. Use made-up values in tests.
+- Raw probe notes live in `specs/reel-counter/phase-0-findings.md`, which exists only on the owner's computer and is gitignored. Never commit it or copy measurements out of it.
+- The app must never get the INTERNET permission.
+- Never log on-screen text.
+
+### Commits, pushes and issues
+
+- Ask the owner before pushing.
+- Commit messages are a short plain summary with no `feat:` style prefix, ending with the attribution line. Keep the history short: combine step commits before opening a PR.
+- Issues and PRs go to the fork, never upstream. `gh` can default to upstream on a fork, so always pass `-R Masonwindu77/Scrolless`.
+- Don't `git add -A`. Stage files by name.
+
+### Code
+
 - Build the `oss` flavor for personal use (`play` pulls in the Play review library).
 - Put new logic in new files where possible so upstream fixes merge cleanly.
-- One phase per branch. Each step should build and pass `./gradlew test` before moving on.
+- One phase or issue per branch. Write the failing test first.
+- Every new file needs the GPL copyright header.
+- The database uses `fallbackToDestructiveMigration(true)`. A missing or wrong migration **wipes all usage history**. Test every upgrade over existing data on a phone.
+
+### Checks
+
+- `./gradlew spotlessApply`, then `./gradlew spotlessCheck test :app:assembleOssDebug :app:lintOssDebug`.
+- If Gradle can't find the SDK (a new worktree has no `local.properties`), set `ANDROID_HOME`.
+- On the phone, use the Android SDK's `adb` and check `adb get-state` first.
 
 ---
 
-## Phase 0: Probe the swipe signal (do this first)
+## Phase 0: the swipe signal (done)
 
-**Why:** detection is the riskiest part. Find out what each app actually sends when you swipe before writing the real logic.
+Debug builds log every scroll event from a monitored app with tag `ReelProbe` (`ReelProbeLogger.kt`). The service handles `TYPE_VIEW_SCROLLED` first and returns, so scroll events never reach the window scan.
 
-Steps:
-1. In `app/src/main/res/xml/accessibility_service_config.xml`, add `typeViewScrolled` to `android:accessibilityEventTypes`.
-2. In `ScrollessBlockAccessibilityService.onAccessibilityEvent`, when `BuildConfig.DEBUG` and `event.eventType == TYPE_VIEW_SCROLLED`, log with tag `ReelProbe`:
-   - `packageName`, `className`, `source?.viewIdResourceName`
-   - `fromIndex`, `toIndex`, `itemCount`
-   - `scrollY`, `maxScrollY`, and on API 28+ `scrollDeltaY`
-   - whether `contentSession` is non-null and not covered
-3. Install `ossDebug` on the phone. Swipe 10 reels in Instagram, YouTube Shorts and TikTok, scrolling back once in each.
-4. Run `adb logcat -s ReelProbe` and write down which field changes exactly once per swipe for each app. Put the findings in a comment at the top of the detector file from Phase 1.
+| App | Signal that changes once per swipe |
+|---|---|
+| Instagram Reels | `fromIndex` on `com.instagram.android:id/clips_viewer_view_pager` |
+| Facebook Reels | `fromIndex` on the reels `RecyclerView`. No meaningful view ID |
+| YouTube Shorts | None found, [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2) |
+| Snapchat Spotlight | None found, [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2) |
+| TikTok | Not probed, [issue #1](https://github.com/Masonwindu77/Scrolless/issues/1) |
+| Lite apps | Not probed |
 
-Done when: you know which signal works for each app.
-
----
-
-## Phase 1: Reel counter
-
-### 1a. Boundary detector (pure Kotlin, testable)
-New file: `app/src/main/java/com/scrolless/app/accessibility/ReelBoundaryDetector.kt`
-
-- Input: a small data class `ScrollSignal(packageName, fromIndex, toIndex, itemCount, scrollDeltaY, timestampMillis)` mapped from `AccessibilityEvent`. Don't pass `AccessibilityEvent` itself, so tests can run on the JVM.
-- Output: `true` when the user just landed on a new reel.
-- Logic, in order of preference (use what Phase 0 showed works for each app):
-  1. **Pager index changed.** `fromIndex` differs from the last one seen. Keep a `Set<Int>` of indices seen this session so scrolling back doesn't double-count.
-  2. **Scroll distance.** Add up `scrollDeltaY` (API 28+ only, minSdk is 24). Once it passes about 60% of the player height, count a new reel and reset.
-  3. **Debounce.** Ignore boundaries within 600 ms of the last one.
-- `reset()` when a content session ends.
-- The first reel on entering content counts as 1.
-- Tests: `app/src/test/.../ReelBoundaryDetectorTest.kt` with synthetic signals (one swipe, burst of events per swipe, scroll back, re-entry).
-
-### 1b. Wire into the service
-File: `ScrollessBlockAccessibilityService.kt`
-
-- Keep one `ReelBoundaryDetector` per content session.
-- In `onBlockedContentEntered()`: reset the detector, count 1.
-- In `onAccessibilityEvent`: on `TYPE_VIEW_SCROLLED` from the session's package while `viewingSession != null`, feed the detector. On `true`, call `reelCountStore.increment(app)` and `onNewReel(session)` (empty for now; Phase 2 uses it).
-- In `onBlockedContentExited()`: reset the detector.
-- Covered sessions (TikTok cover) don't count.
-
-### 1c. Storage (Room)
-Follow the pattern of `SessionSegmentEntity` / `SessionSegmentDao` / `SessionSegmentStoreImpl`.
-
-- Domain: `core/domain/.../repository/ReelCountStore.kt`
-  - `suspend fun increment(app: BlockableApp)`
-  - `fun observeDay(date: LocalDate): Flow<Map<BlockableApp, Int>>`
-  - `fun observeRange(start: LocalDate, endInclusive: LocalDate): Flow<List<DailyReelCount>>`
-- Data:
-  - `core/data/.../database/model/ReelCountEntity.kt`: table `reel_counts`, columns `date` (LocalDate), `app` (BlockableApp), `count` (Int), primary key `(date, app)`.
-  - `core/data/.../database/dao/ReelCountDao.kt`: increment inside a `@Transaction` as `INSERT OR IGNORE ... count 0`, then `UPDATE ... SET count = count + 1`. Don't use SQLite UPSERT; old devices don't support it.
-  - `core/data/.../repository/ReelCountStoreImpl.kt`: use `TimeProvider` for today's date so tests can control midnight.
-- `ScrollessDatabase.kt`: add the entity, bump `version` 12 → 13, add `MIGRATION_12_13` with `CREATE TABLE reel_counts ...`.
-- `DataDiModule.kt`: register `MIGRATION_12_13` in `addMigrations(...)`, provide the DAO and store.
-- **Warning:** the database uses `fallbackToDestructiveMigration(true)`. If the migration is missing or wrong, it **wipes all usage history**. Test the 12 → 13 upgrade on the phone with existing data.
-- Tests: `core/data/src/test/.../ReelCountStoreImplTest.kt` following `SessionSegmentStoreImplTest`.
-
-### 1d. Show it
-- `HomeViewModel.kt`: add `reelsToday: Int`, `reelsTodayByApp: Map<BlockableApp, Int>` and `reelsLast7Days: List<DailyReelCount>` to `HomeUiState`, combined into `uiState`.
-- `HomeScreen.kt`: a "Reels today" number near `UsageOverviewHeader`, with a per-app breakdown and a simple 7-day list.
-- Optional: in `TimerOverlayManager`, show the live count next to the timer ("12:30 · 41 reels").
-
-### 1e. Lock in privacy
-- In `app/src/main/AndroidManifest.xml` add `<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />` so no library can sneak it in.
-- Check the merged manifest after `./gradlew :app:processOssDebugMainManifest` (or open it in Android Studio's Merged Manifest tab).
-
-Done when: you swipe 20 reels, the home screen says 20 (±1), and the count survives a reboot.
+To probe another app, follow [phase-0-plan.md](phase-0-plan.md). Don't assume one app behaves like another.
 
 ---
 
-## Phase 2: Kick out at the next swipe
+## Phase 1: reel counter
+
+**Scope:** Instagram (`BlockableApp.REELS`) and Facebook (`BlockableApp.FACEBOOK`). An app without a signal records **no count at all**, not even 1 for opening.
+
+### Counting rules (owner approved)
+
+1. A new pager position (`fromIndex`) is a new reel. Positions already seen don't count again, so swiping back and forward adds nothing. `fromIndex = -1` is ignored.
+2. Ads count as reels.
+3. Ignore scroll distance, and don't debounce by time (it would drop fast swipes).
+4. Filter by package and pager. Comment and feed lists also scroll while a reels session is active.
+5. A visit survives a short gap: reset only if the same app's next session starts more than 60 s after the last one ended. Opening comments can end a session.
+6. The opening reel counts exactly once:
+   - Instagram reports its position, sometimes just before the session starts. Hold that report briefly and count it when the visit starts.
+   - Facebook reports no position for it. Count 1 when the visit starts, and treat positions below the first one reported as already seen.
+7. A visit blocked on entry doesn't count. Neither does a Stories viewer, which also starts a `REELS` or `FACEBOOK` session when the Stories setting is on.
+
+Instagram is filtered by view ID only, not by height. Facebook needs all of: its package, a Facebook visit in progress, a nearly full screen source (at least 0.75 of screen height), class `androidx.recyclerview.widget.RecyclerView`, and its literal view ID.
+
+### Pieces
+
+- **Detector:** `app/.../accessibility/ReelBoundaryDetector.kt`, plain Kotlin that takes a small data class instead of `AccessibilityEvent`, so tests run on the JVM. Its state is per app and outlives a `ContentSession`.
+- **Service:** feed the detector inside the `TYPE_VIEW_SCROLLED` block, outside the debug check.
+- **Storage:** table `reel_counts` (`date`, `app`, `count`), a `ReelCountStore` following `SessionSegmentStore`, database 12 → 13 with `MIGRATION_12_13`. Don't use SQLite UPSERT; old devices lack it. Use `TimeProvider` for today's date.
+- **Home screen:** today's reel count, split by app, and the last seven days.
+- **Privacy lock:** `<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />`, then check the merged manifest.
+
+**Done when:** 20 swiped reels show as 20 (±1) on both Instagram and Facebook, including opening and closing comments, the count survives a reboot, and usage history survives the upgrade.
+
+### Known limits
+
+- Comments left open longer than 60 s start a new count.
+- Positions can restart at 0. A restart inside the 60 s window counts low.
+- A swipe may send no position, so counts can read slightly low.
+
+---
+
+## Phase 2: kick out at the next swipe
 
 **Goal:** never cut you off mid-reel. When time is up, block at the next swipe, when you're least invested.
+
+Only apps with a counted signal can do this. Ask the owner what the others should do; blocking at once, as now, is the simple choice. A swipe back reports no new reel (rule 1), so it won't trigger the kick-out. Confirm that is wanted.
 
 ### 2a. Setting
 - New boolean `finishCurrentReel` (default true) on `UserSettingsEntity` with a migration, a getter/setter in `UserSettingsStore`, and a toggle in `SettingsScreen.kt` ("Let me finish the current reel").
@@ -103,12 +124,12 @@ Done when: you swipe 20 reels, the home screen says 20 (±1), and the count surv
 File: `ScrollessBlockAccessibilityService.kt`
 
 - New state: `pendingKickOut: PendingKickOut?` holding `armedAtMillis` and `deadlineMillis`.
-- Where the service currently calls `enforceBlocking(session)` because a **limit was reached mid-viewing** (the `BlockingResult.BlockNow` branch in `videoCheckRunnable` and in `reconsiderVisibleContent`):
+- Where the service calls `enforceBlocking(session)` because a **limit was reached mid-viewing** (the `BlockingResult.BlockNow` branch in `videoCheckRunnable` and in `reconsiderVisibleContent`):
   - if `finishCurrentReel` is on, call `armKickOut(session)` instead.
   - Leave the "already over the limit on enter" path (`onBlockedContentEntered`) blocking immediately, since no reel is in progress.
 - `armKickOut` shows a small prompt (2c) and sets the deadline.
-- `onNewReel(session)` from Phase 1: if `pendingKickOut != null`, call `enforceBlocking(session)` right away and clear it.
-- Safety cap: if the deadline passes (default 90 s, since Shorts can run up to 3 min), enforce anyway.
+- When Phase 1 counts a new reel and `pendingKickOut != null`, call `enforceBlocking(session)` right away and clear it.
+- Safety cap: if the deadline passes (default 90 s), enforce anyway.
 - Clear `pendingKickOut` on exit, pause, or a settings change that makes content allowed again.
 
 ### 2c. "Now or next reel?" prompt
@@ -121,13 +142,13 @@ New file: `app/src/main/java/com/scrolless/app/ui/overlay/KickOutPromptOverlayMa
 
 ### 2d. Optional: reel-count limit
 - New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
-- "Block after N reels a day." It lines up with swipe boundaries naturally: hitting N arms the kick-out.
+- "Block after N reels a day." Hitting N arms the kick-out.
 
-Done when: the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
+**Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 
 ---
 
-## Phase 3: The interrupter
+## Phase 3: the interrupter
 
 **Goal:** something more rewarding than the next reel. Breaks the "doomscroll mind" rather than just closing the app.
 
@@ -162,35 +183,23 @@ Done when: the limit hits mid-reel, the reel keeps playing, and the next swipe e
 
 ---
 
-## Workflow (spec-driven)
-This file is the **spec**. Each stage writes its output next to it in `specs/reel-counter/`:
+## Working on a phase
 
-1. `plan.md` (this file): what and why.
-2. `review.md`: a reviewer agent checks this plan against the code for wrong assumptions, missing edge cases and risky steps. Fold the fixes back into `plan.md`.
-3. `tdd-plan.md`: a planner agent turns one phase into ordered red/green steps. Each step names the failing test first, then the smallest code to pass it.
-4. Build: a builder agent does one `tdd-plan.md` step at a time (test fails → code → `./gradlew test` passes → commit). A reviewer agent checks each step's diff before the next one starts.
+1. Read the phase section here and check it against the code. Fold fixes back into this file.
+2. Write a short TDD plan: each step names the failing test first, then the smallest code to pass it. Show the owner, and ask about anything open.
+3. Build one step at a time: test fails, code, checks pass, commit.
+4. Test on the phone with the owner, then update "Status" here.
 
-Do one phase at a time through stages 3 and 4. Phase 0 is a manual probe on your phone, not TDD.
+To hand a task to an agent: "Read `specs/reel-counter/plan.md`, then do Phase N (or issue #N) on a new branch."
 
-## Existing tests and checks
-- 139 `@Test`s across `app`, `core/domain`, `core/data` and `feature/home`.
-- Stack: JUnit 4, MockK, Robolectric, kotlinx-coroutines-test. Domain tests use `TestSchedulerTimeProvider` (in `core/domain/src/testFixtures`) to control time.
-- Patterns to copy:
-  - Detection logic: `app/src/test/.../accessibility/*Test.kt` (Robolectric, XML fixtures in `app/src/test/resources/`)
-  - Store/DB: `core/data/src/test/.../SessionSegmentStoreImplTest.kt`
-  - Blocking rules: `core/domain/src/test/.../handler/DayLimitBlockHandlerTest.kt`
-- CI (`.github/workflows/build.yaml`) runs `spotlessCheck`, `test`, `assembleOssDebug` and lint. On a fork, Actions stay off until you enable them in the repo's Actions tab.
-- Every new file needs the GPL copyright header. Run `./gradlew spotlessApply` before committing or `spotlessCheck` fails.
+## Key files
 
-## Using this with Claude Code
-- Keep upstream as a remote: `git remote add upstream https://github.com/DuarteBarbosaDev/Scrolless`
-- Start each session with: "Read specs/reel-counter/plan.md and do Phase N step X on branch `feat/...`."
-- Do Phase 0 yourself on the phone. Claude Code can't see logcat from your device unless you paste it in.
-- Key files:
-  - `app/src/main/java/com/scrolless/app/accessibility/ScrollessBlockAccessibilityService.kt`: event loop, sessions, blocking
-  - `app/src/main/java/com/scrolless/app/accessibility/ContentSession.kt`: one viewing session
-  - `core/domain/src/main/java/com/scrolless/app/core/model/BlockableApp.kt`: per-app detection (Instagram uses view ID `clips_viewer_view_pager`, Shorts `reel_player_page_container`, TikTok `player_view`)
-  - `core/data/src/main/java/com/scrolless/app/core/data/database/ScrollessDatabase.kt`: Room DB (version 12)
-  - `core/data/src/main/java/com/scrolless/app/core/data/di/DataDiModule.kt`: DB wiring and migrations
-  - `feature/home/src/main/java/com/scrolless/app/feature/home/HomeViewModel.kt` and `HomeScreen.kt`: home UI
-  - `app/src/main/java/com/scrolless/app/ui/overlay/TimerOverlayManager.kt`: overlay pattern to copy
+- `app/src/main/java/com/scrolless/app/accessibility/ScrollessBlockAccessibilityService.kt`: event loop, sessions, blocking
+- `app/src/main/java/com/scrolless/app/accessibility/ContentSession.kt`: one viewing session
+- `core/domain/src/main/java/com/scrolless/app/core/model/BlockableApp.kt`: per-app detection
+- `core/data/src/main/java/com/scrolless/app/core/data/database/ScrollessDatabase.kt`: Room database
+- `core/data/src/main/java/com/scrolless/app/core/data/di/DataDiModule.kt`: database wiring and migrations
+- `feature/home/src/main/java/com/scrolless/app/feature/home/HomeViewModel.kt` and `HomeScreen.kt`: home screen
+- `app/src/main/java/com/scrolless/app/ui/overlay/TimerOverlayManager.kt`: overlay pattern to copy
+
+Test patterns to copy: detection in `app/src/test/.../accessibility/` (Robolectric, XML fixtures in `app/src/test/resources/`), stores in `core/data/src/test/.../SessionSegmentStoreImplTest.kt`, blocking rules in `core/domain/src/test/.../handler/DayLimitBlockHandlerTest.kt`. Domain tests control time with `TestSchedulerTimeProvider` (`core/domain/src/testFixtures`).
