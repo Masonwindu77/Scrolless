@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
-| Phase 2: kick out at the next swipe | Not started |
+| Phase 2: kick out at the next swipe | In progress |
 | Phase 3: the interrupter | Not started |
 
 Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
@@ -118,32 +118,34 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 
 **Goal:** never cut you off mid-reel. When time is up, block at the next swipe, when you're least invested.
 
-Only apps with a counted signal can do this. Ask the owner what the others should do; blocking at once, as now, is the simple choice. A swipe back reports no new reel (rule 1), so it won't trigger the kick-out. Confirm that is wanted.
+### Decisions (owner approved)
+
+- Only `BlockableApp.REELS` and `BlockableApp.FACEBOOK` get the grace period, because only they have a swipe signal. Stories, Lite apps and the other apps block at once, as before. A grace period for them is deferred until they have a signal ([issue #1](https://github.com/Masonwindu77/Scrolless/issues/1), [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2)).
+- Only a new reel (counting rule 1) triggers the kick-out. Swiping back, or forward over reels already seen, waits for a new reel or the deadline. Accepted for now.
+- The swipe that gets you kicked out is not counted.
+- Leaving the reel while armed ends the grace period. Coming back blocks at once.
+- The reel-count limit is deferred.
+- Time spent in the grace period counts as viewing time.
 
 ### 2a. Setting
 - New boolean `finishCurrentReel` (default true) on `UserSettingsEntity` with a migration (one version above the current database), a getter/setter in `UserSettingsStore`, and a toggle in `SettingsScreen.kt` ("Let me finish the current reel").
 
 ### 2b. Arm instead of block
-File: `ScrollessBlockAccessibilityService.kt`
-
-- New state: `pendingKickOut: PendingKickOut?` holding `armedAtMillis` and `deadlineMillis`.
-- Where the service calls `enforceBlocking(session)` because a **limit was reached mid-viewing** (the `BlockingResult.BlockNow` branch in `videoCheckRunnable` and in `reconsiderVisibleContent`):
-  - if `finishCurrentReel` is on, call `armKickOut(session)` instead.
-  - Leave the "already over the limit on enter" path (`onBlockedContentEntered`) blocking immediately, since no reel is in progress.
-- `armKickOut` shows a small prompt (2c) and sets the deadline.
-- When `countReel` counts a new reel and `pendingKickOut != null`, call `enforceBlocking(session)` right away and clear it.
-- Safety cap: if the deadline passes (default 90 s), enforce anyway.
-- Clear `pendingKickOut` on exit, pause, or a settings change that makes content allowed again.
+- New file `app/.../accessibility/KickOutGate.kt`, plain Kotlin: decides whether to arm, and when an armed kick-out fires.
+- Only the periodic check (`videoCheckRunnable`) arms. `reconsiderVisibleContent` and the entry check still block at once: they run when the next video is already on screen (for example after swiping away from a video sent by DM).
+- While armed, stop asking `BlockingManager`. Repeated checks in Block All mode trip its loop guard, which answers `Continue`.
+- A new reel while armed blocks at once. So does the deadline (90 s).
+- Clear on exit, pause, or a settings change that makes content allowed again.
 
 ### 2c. "Now or next reel?" prompt
 New file: `app/src/main/java/com/scrolless/app/ui/overlay/KickOutPromptOverlayManager.kt`, built like `TimerOverlayManager` (accessibility overlay window).
 
 - Small bar at the bottom: "Time's up." with buttons **Leave now** and **After this reel**.
-- Leave now → `enforceBlocking` immediately.
-- After this reel, or no tap within 5 s → stays armed until the next swipe.
+- Leave now blocks at once.
+- After this reel, or no tap within 5 s, closes the bar and stays armed.
 - Never blocks touches on the rest of the screen.
 
-### 2d. Optional: reel-count limit
+### 2d. Reel-count limit (deferred)
 - New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
 - "Block after N reels a day." Hitting N arms the kick-out.
 
