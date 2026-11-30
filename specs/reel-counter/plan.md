@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
-| Phase 2: kick out at the next swipe | In progress |
+| Phase 2: kick out at the next swipe | Built, not yet checked on a phone |
 | Phase 3: the interrupter | Not started |
 
 Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
@@ -149,7 +149,15 @@ New file: `app/src/main/java/com/scrolless/app/ui/overlay/KickOutPromptOverlayMa
 - New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
 - "Block after N reels a day." Hitting N arms the kick-out.
 
+### How it is built
+
+- **Rules:** `KickOutGate.kt`, plain Kotlin. The service arms it in `blockNowOrAtNextReel` and fires it from `countReel`, the deadline in `videoCheckRunnable`, or the prompt.
+- **Setting:** `finishCurrentReel`, database version 14. [Issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) mentions a 13 to 14 migration; it now needs 14 to 15.
+- The new strings are English only.
+
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
+
+Check on a phone, on both Instagram and Facebook: the bar appears and the rest of the screen still takes touches; the next swipe exits; that swipe adds nothing to the count; **Leave now** exits; with no swipe, the reel is blocked after 90 s; a pause clears the bar; turning the setting off blocks at once. YouTube Shorts still blocks at once.
 
 ---
 

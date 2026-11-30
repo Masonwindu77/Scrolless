@@ -147,4 +147,10 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
 
     @Query("UPDATE user_settings SET except_reels_sent_by_dm = :checked WHERE id = 1")
     abstract suspend fun setAllowVideosSentByDm(checked: Boolean)
+
+    @Query("SELECT finish_current_reel FROM user_settings WHERE id = 1")
+    abstract fun getFinishCurrentReel(): Flow<Boolean>
+
+    @Query("UPDATE user_settings SET finish_current_reel = :enabled WHERE id = 1")
+    abstract suspend fun setFinishCurrentReel(enabled: Boolean)
 }
