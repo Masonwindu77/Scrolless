@@ -17,8 +17,10 @@
 package com.scrolless.app.ui.overlay
 
 import android.os.Looper
+import android.view.WindowManager
 import android.widget.TextView
-import androidx.core.view.children
+import androidx.core.view.allViews
+import com.scrolless.app.R
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -33,57 +35,62 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
-class KickOutPromptOverlayManagerTest {
+class BlockCardOverlayManagerTest {
 
-    private val manager = KickOutPromptOverlayManager()
+    private val manager = BlockCardOverlayManager()
     private var leaveCount = 0
 
     @Before
     fun setUp() {
         manager.attachServiceContext(RuntimeEnvironment.getApplication())
-        manager.show { leaveCount++ }
+        manager.show(
+            "Time's up.",
+            BlockCardOverlayManager.Button(R.string.kick_out_prompt_leave_now) { leaveCount++ },
+            BlockCardOverlayManager.Button(R.string.kick_out_prompt_after_reel),
+        )
     }
+
+    private fun texts() = manager.card!!.allViews.filterIsInstance<TextView>().toList()
 
     private fun tap(label: String) {
-        manager.bar!!.children.filterIsInstance<TextView>().single { it.text == label }.performClick()
+        texts().single { it.text == label }.performClick()
     }
 
-    private fun advance(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+    @Test
+    fun `shows the message and buttons over the whole screen`() {
+        assertEquals(listOf("Time's up.", "Leave now", "After this reel"), texts().map { it.text.toString() })
+        val params = manager.card!!.layoutParams as WindowManager.LayoutParams
+        assertEquals(WindowManager.LayoutParams.MATCH_PARENT, params.width)
+        assertEquals(WindowManager.LayoutParams.MATCH_PARENT, params.height)
+    }
 
     @Test
-    fun `leave now closes the bar and leaves`() {
+    fun `a button closes the card and runs its action`() {
         tap("Leave now")
 
         assertEquals(1, leaveCount)
-        assertNull(manager.bar)
+        assertNull(manager.card)
     }
 
     @Test
-    fun `after this reel closes the bar without leaving`() {
+    fun `a button without an action only closes the card`() {
         tap("After this reel")
 
         assertEquals(0, leaveCount)
-        assertNull(manager.bar)
+        assertNull(manager.card)
     }
 
     @Test
-    fun `the bar closes itself after 5 seconds without leaving`() {
-        advance(4_999)
-        assertNotNull(manager.bar)
+    fun `stays until the user taps`() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
 
-        advance(1)
-        assertNull(manager.bar)
-        assertEquals(0, leaveCount)
+        assertNotNull(manager.card)
     }
 
     @Test
-    fun `an earlier bar's timeout does not close a newer one`() {
-        advance(4_000)
-        manager.hide()
-        manager.show { leaveCount++ }
+    fun `a new card replaces the old one`() {
+        manager.show("Reels are blocked.")
 
-        advance(4_000)
-
-        assertNotNull(manager.bar)
+        assertEquals(listOf("Reels are blocked."), texts().map { it.text.toString() })
     }
 }

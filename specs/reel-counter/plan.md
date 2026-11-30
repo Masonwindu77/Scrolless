@@ -121,43 +121,36 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 ### Decisions (owner approved)
 
 - Only `BlockableApp.REELS` and `BlockableApp.FACEBOOK` get the grace period, because only they have a swipe signal. Stories, Lite apps and the other apps block at once, as before. A grace period for them is deferred until they have a signal ([issue #1](https://github.com/Masonwindu77/Scrolless/issues/1), [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2)).
-- Only a new reel (counting rule 1) triggers the kick-out. Swiping back, or forward over reels already seen, waits for a new reel or the deadline. Accepted for now.
+- Any swipe away from the current reel triggers the kick-out, backwards or forwards. There is no time limit: a reel left looping stays until the user swipes.
 - The swipe that gets you kicked out is not counted.
 - Leaving the reel while armed ends the grace period. Coming back blocks at once.
 - The reel-count limit is deferred.
 - Time spent in the grace period counts as viewing time.
+- Prompts sit in the middle of the screen with large text, dim and block the rest of it, and stay until tapped.
+- Every block that sends the user back then says why, every time.
 
 ### 2a. Setting
-- New boolean `finishCurrentReel` (default true) on `UserSettingsEntity` with a migration (one version above the current database), a getter/setter in `UserSettingsStore`, and a toggle in `SettingsScreen.kt` ("Let me finish the current reel").
+Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database version 14), with a toggle in `SettingsScreen.kt` ("Let me finish the current reel"). [Issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) mentions a 13 to 14 migration; it now needs 14 to 15.
 
 ### 2b. Arm instead of block
-- New file `app/.../accessibility/KickOutGate.kt`, plain Kotlin: decides whether to arm, and when an armed kick-out fires.
-- Only the periodic check (`videoCheckRunnable`) arms. `reconsiderVisibleContent` and the entry check still block at once: they run when the next video is already on screen (for example after swiping away from a video sent by DM).
+- `KickOutGate.kt`, plain Kotlin, decides whether a viewing can wait.
+- The service arms it in `blockNowOrAtNextReel`, called only from the periodic check (`videoCheckRunnable`). `reconsiderVisibleContent` and the entry check block at once: they run when the next video is already on screen (for example after swiping away from a video sent by DM).
 - While armed, stop asking `BlockingManager`. Repeated checks in Block All mode trip its loop guard, which answers `Continue`.
-- A new reel while armed blocks at once. So does the deadline (90 s).
+- `ReelBoundaryDetector.reelLeftBy` reports the swipe. Facebook's first position in a visit counts as one.
 - Clear on exit, pause, or a settings change that makes content allowed again.
 
-### 2c. "Now or next reel?" prompt
-New file: `app/src/main/java/com/scrolless/app/ui/overlay/KickOutPromptOverlayManager.kt`, built like `TimerOverlayManager` (accessibility overlay window).
-
-- Small bar at the bottom: "Time's up." with buttons **Leave now** and **After this reel**.
-- Leave now blocks at once.
-- After this reel, or no tap within 5 s, closes the bar and stays armed.
-- Never blocks touches on the rest of the screen.
+### 2c. Prompts
+`BlockCardOverlayManager.kt` draws both. The new strings are English only.
+- "Time's up." with **Leave now** and **After this reel**, shown on arming.
+- After Back, the reason with **OK** (`BlockedMessage.kt`): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
 
 ### 2d. Reel-count limit (deferred)
 - New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
 - "Block after N reels a day." Hitting N arms the kick-out.
 
-### How it is built
-
-- **Rules:** `KickOutGate.kt`, plain Kotlin. The service arms it in `blockNowOrAtNextReel` and fires it from `countReel`, the deadline in `videoCheckRunnable`, or the prompt.
-- **Setting:** `finishCurrentReel`, database version 14. [Issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) mentions a 13 to 14 migration; it now needs 14 to 15.
-- The new strings are English only.
-
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 
-Check on a phone, on both Instagram and Facebook: the bar appears and the rest of the screen still takes touches; the next swipe exits; that swipe adds nothing to the count; **Leave now** exits; with no swipe, the reel is blocked after 90 s; a pause clears the bar; turning the setting off blocks at once. YouTube Shorts still blocks at once.
+Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits; the blocked message appears and **OK** closes it, also each time reels are opened again; a pause clears the pop-up; turning the setting off blocks at once. YouTube Shorts blocks at once and shows the message.
 
 ---
 
@@ -189,6 +182,7 @@ Check on a phone, on both Instagram and Facebook: the bar appears and the rest o
 ---
 
 ## Later (not planned yet)
+- More in the blocked message than the reason, such as other things to do or the day's numbers.
 - Shareable daily card (count + week chart) sent through your own messaging apps. No server. See `MiguelParece/ScrollesswithFriends-Android` gift links for the offline pattern.
 - Friends and leaderboards.
 - Opt-in ads (would break the no-INTERNET rule; needs its own decision).

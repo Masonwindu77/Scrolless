@@ -1,0 +1,44 @@
+/*
+ * Copyright (C) 2026 Scrolless
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.scrolless.app.accessibility
+
+import android.content.Context
+import com.scrolless.app.R
+import com.scrolless.app.core.model.BlockOption
+import com.scrolless.app.core.model.BlockingConfig
+import com.scrolless.app.designsystem.util.formatMinutes
+
+/**
+ * What to tell the user after blocking them. [config] is null when the settings couldn't be read.
+ * The viewing that was just blocked may not be saved yet, so it is added before working out when an
+ * interval resets.
+ */
+internal fun blockedMessage(context: Context, config: BlockingConfig?, viewingStartedAtMillis: Long, nowMillis: Long): String =
+    when (config?.activeOption) {
+        BlockOption.DailyLimit -> context.getString(R.string.blocked_message_daily_limit)
+
+        BlockOption.IntervalTimer -> {
+            val length = config.settings.intervalLengthMillis
+            val remaining = config.intervalUsage
+                .plusSession(viewingStartedAtMillis, nowMillis, length)
+                .remainingMillisAt(nowMillis, length)
+            val minutesRoundedUp = ((remaining + 59_999L) / 60_000L).toInt()
+            context.getString(R.string.blocked_message_interval, minutesRoundedUp.formatMinutes())
+        }
+
+        else -> context.getString(R.string.blocked_message_default)
+    }

@@ -25,8 +25,8 @@ class KickOutGateTest {
 
     private val gate = KickOutGate()
 
-    private fun arm(app: BlockableApp = BlockableApp.REELS, isStories: Boolean = false, enabled: Boolean = true, nowMillis: Long = 1_000) =
-        gate.arm(app, isStories, enabled, nowMillis)
+    private fun arm(app: BlockableApp = BlockableApp.REELS, isStories: Boolean = false, enabled: Boolean = true) =
+        gate.arm(app, isStories, enabled)
 
     @Test
     fun `instagram and facebook reels can wait for the next swipe`() {
@@ -56,41 +56,25 @@ class KickOutGateTest {
     }
 
     @Test
-    fun `the next new reel kicks out once`() {
+    fun `the next swipe kicks out once`() {
         arm()
 
-        assertTrue(gate.onNewReel(BlockableApp.REELS))
+        assertTrue(gate.onSwipe(BlockableApp.REELS))
         assertFalse(gate.isArmed)
-        assertFalse(gate.onNewReel(BlockableApp.REELS))
+        assertFalse(gate.onSwipe(BlockableApp.REELS))
     }
 
     @Test
-    fun `a new reel does nothing when not armed`() {
-        assertFalse(gate.onNewReel(BlockableApp.REELS))
+    fun `a swipe does nothing when not armed`() {
+        assertFalse(gate.onSwipe(BlockableApp.REELS))
     }
 
     @Test
-    fun `a new reel in another app does not kick out`() {
+    fun `a swipe in another app does not kick out`() {
         arm(BlockableApp.REELS)
 
-        assertFalse(gate.onNewReel(BlockableApp.FACEBOOK))
+        assertFalse(gate.onSwipe(BlockableApp.FACEBOOK))
         assertTrue(gate.isArmed)
-    }
-
-    @Test
-    fun `the deadline is 90 seconds after arming`() {
-        arm(nowMillis = 1_000)
-
-        assertFalse(gate.isExpired(90_999))
-        assertTrue(gate.isExpired(91_000))
-    }
-
-    @Test
-    fun `arming again does not push the deadline back`() {
-        arm(nowMillis = 1_000)
-        arm(nowMillis = 60_000)
-
-        assertTrue(gate.isExpired(91_000))
     }
 
     @Test
@@ -100,7 +84,6 @@ class KickOutGateTest {
         gate.clear()
 
         assertFalse(gate.isArmed)
-        assertFalse(gate.isExpired(Long.MAX_VALUE))
-        assertFalse(gate.onNewReel(BlockableApp.REELS))
+        assertFalse(gate.onSwipe(BlockableApp.REELS))
     }
 }
