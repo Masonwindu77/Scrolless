@@ -218,6 +218,23 @@ class ReelBoundaryDetectorTest {
     }
 
     @Test
+    fun `facebook's first position after resuming a visit is already a swipe`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        detector.reelLeftBy(facebook(1))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 10_000L)
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 20_000L)
+
+        assertEquals(BlockableApp.FACEBOOK, detector.reelLeftBy(facebook(1)))
+    }
+
+    @Test
+    fun `facebook swipes can't be seen in a short window`() {
+        assertFalse(detector.canSeeSwipes(BlockableApp.FACEBOOK, windowHeightFraction = 0.5f))
+        assertTrue(detector.canSeeSwipes(BlockableApp.FACEBOOK, windowHeightFraction = 1f))
+        assertTrue("instagram's pager has no height filter", detector.canSeeSwipes(BlockableApp.REELS, windowHeightFraction = 0.5f))
+    }
+
+    @Test
     fun `nothing is left outside a visit or from another list`() {
         detector.reelLeftBy(instagram(1))
         assertNull("no visit", detector.reelLeftBy(instagram(2)))

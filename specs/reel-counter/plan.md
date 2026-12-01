@@ -136,7 +136,8 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - `KickOutGate.kt`, plain Kotlin, decides whether a viewing can wait.
 - The service arms it in `blockNowOrAtNextReel`, called only from the periodic check (`videoCheckRunnable`). `reconsiderVisibleContent` and the entry check block at once: they run when the next video is already on screen (for example after swiping away from a video sent by DM).
 - While armed, stop asking `BlockingManager`. Repeated checks in Block All mode trip its loop guard, which answers `Continue`.
-- `ReelBoundaryDetector.reelLeftBy` reports the swipe. Facebook's first position in a visit counts as one.
+- `ReelBoundaryDetector.reelLeftBy` reports the swipe. Facebook's first position in a visit, resumed or not, counts as one.
+- Facebook swipes are only seen in a nearly full screen pager, so in split screen or a small window it blocks at once.
 - Clear on exit, pause, or a settings change that makes content allowed again.
 
 ### 2c. Prompts

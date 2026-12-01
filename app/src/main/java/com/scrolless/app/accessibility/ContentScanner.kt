@@ -18,6 +18,7 @@ package com.scrolless.app.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -226,6 +227,13 @@ internal class ContentScanner(
         val appWindows = AppWindows(service.windows)
         return appWindows.roots.values.firstNotNullOfOrNull { it?.detectContent(blockableApp, appWindows, activeCover) }
     }
+
+    /** Height of [app]'s tallest window as a fraction of [screenHeight], or 1 if none is found. */
+    fun windowHeightFraction(app: ResolvedBlockableApp, screenHeight: Int): Float = AppWindows(service.windows).roots
+        .filter { (_, root) -> root?.packageName?.toString() == app.packageId }
+        .keys
+        .maxOfOrNull { window -> Rect().also(window::getBoundsInScreen).height().toFloat() / screenHeight }
+        ?: 1f
 
     /** Checks for an app window; cover-based apps must also have foreground focus. */
     fun isAppVisible(app: ResolvedBlockableApp): Boolean = AppWindows(service.windows).isVisible(app)

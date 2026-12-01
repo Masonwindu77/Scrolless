@@ -241,8 +241,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             mainHandler.postDelayed(videoCheckRunnable, 1000)
         } else if (kickOutGate.isArmed) {
             // Don't ask the blocking manager again: repeated checks trip Block All's loop guard.
-            if (session.content.isStories) {
-                Timber.i("Moved to Stories while waiting. Blocking now.")
+            if (session.content.isStories || !canSeeSwipes(session)) {
+                Timber.i("Can't see the next swipe any more. Blocking now.")
                 cancelKickOut()
                 serviceScope.launch { enforceBlocking(session) }
             } else {
@@ -718,7 +718,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             app = session.app.app,
             isStories = session.content.isStories,
             // Content still being checked on entry has no reel to finish.
-            enabled = currentFinishCurrentReel && session.entryAllowed && !isBlockingSuppressed,
+            enabled = currentFinishCurrentReel && session.entryAllowed && !isBlockingSuppressed && canSeeSwipes(session),
         )
         if (waits) {
             Timber.i("Blocking at the next swipe")
@@ -736,6 +736,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             enforceBlocking(session)
         }
     }
+
+    private fun canSeeSwipes(session: ContentSession): Boolean = reelDetector.canSeeSwipes(
+        session.app.app,
+        contentScanner.windowHeightFraction(session.app, resources.displayMetrics.heightPixels),
+    )
 
     private fun cancelKickOut() {
         kickOutGate.clear()
@@ -834,11 +839,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 val shouldBlock = !isBlockingSuppressed &&
                     blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis) == BlockingResult.BlockNow
                 // A waiting kick-out no longer applies once the settings or a pause allow viewing.
-                val wasWaiting = kickOutGate.isArmed
                 cancelKickOut()
                 if (shouldBlock) {
                     enforceBlocking(current)
-                } else if (wasWaiting) {
+                } else if (viewingSession === current) {
+                    // The check may have stopped, for example after a block that didn't leave the video.
                     startPeriodicCheck()
                 }
             } else {

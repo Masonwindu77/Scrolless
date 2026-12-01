@@ -65,9 +65,9 @@ internal class ReelBoundaryDetector {
         if (!resumed) {
             visit.seen.clear()
             visit.firstPosition = null
-            // Instagram's current position may be the opening report held from just before this start.
-            if (app == BlockableApp.FACEBOOK) visit.current = null
         }
+        // Instagram's current position may be the opening report held from just before this start.
+        if (app == BlockableApp.FACEBOOK) visit.current = null
         visit.active = true
 
         val held = visit.heldPosition?.takeIf { nowMillis - visit.heldAtMillis <= HOLD_MILLIS }
@@ -107,6 +107,10 @@ internal class ReelBoundaryDetector {
         val moved = if (previous == null) app == BlockableApp.FACEBOOK else previous != signal.fromIndex
         return app.takeIf { visit.active && moved }
     }
+
+    /** False when [app]'s window is too short for its pager to pass the height filter. */
+    fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean =
+        app != BlockableApp.FACEBOOK || windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION
 
     fun onVisitEnded(app: BlockableApp, nowMillis: Long) {
         val visit = visits[app]?.takeIf { it.active } ?: return
