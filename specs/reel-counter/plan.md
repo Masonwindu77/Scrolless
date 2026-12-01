@@ -1,7 +1,7 @@
 # Reel Counter Plan (Scrolless fork)
 
 Repo: https://github.com/Masonwindu77/Scrolless
-Base: upstream Scrolless `main` at `d4e8f81` (Nov 11, 2026)
+Base: upstream Scrolless `main` at `503eee8` (Nov 29, 2026)
 
 This is the entry point for anyone, person or agent, working on the reel counter. Read "Status" and "Rules" first, then the section for your task.
 
