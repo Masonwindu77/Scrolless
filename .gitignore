@@ -47,3 +47,9 @@ fastlane/report.xml
 app/release/
 gradle/gradle-daemon-jvm.properties
 .worktrees/
+
+# Phase 0 reel probe captures (logcat dumps)
+probe-*.txt
+
+# Private probe notes. This repo is public, so never commit them
+specs/reel-counter/phase-0-findings.md
