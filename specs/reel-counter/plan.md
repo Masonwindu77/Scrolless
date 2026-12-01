@@ -14,7 +14,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Rounds 2 and 3 not started |
 
-Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
+Everything marked done or built above is merged into `main`. Start new work from `main`.
 
 Tasks outside the phases are tracked as [issues on the fork](https://github.com/Masonwindu77/Scrolless/issues). If your task is an issue, the issue wins where it differs from this file.
 
