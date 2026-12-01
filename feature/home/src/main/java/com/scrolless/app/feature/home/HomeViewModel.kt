@@ -140,6 +140,11 @@ class HomeViewModel @Inject constructor(
         )
     }
 
+    /** Tagged with its date, so a newly selected day never shows the previous day's count. */
+    private val selectedDayReels = selectedAnalyticsDate.flatMapLatest { date ->
+        reelCountStore.observeDay(date).map { countsByApp -> date to countsByApp.values.sum() }
+    }
+
     private val analyticsSnapshot = combine(
         selectedAnalyticsDate,
         currentDate,
@@ -147,7 +152,8 @@ class HomeViewModel @Inject constructor(
         detailedWindowSegments,
         _selectedAveragePeriod,
         userSettingsStore.getFirstLaunchDate(),
-    ) { selectedDate, today, dailyTotals, detailedSegments, period, firstLaunchDate ->
+        selectedDayReels,
+    ) { selectedDate, today, dailyTotals, detailedSegments, period, firstLaunchDate, (reelsDate, reelCount) ->
         buildUsageAnalyticsUiState(
             selectedDate = selectedDate.coerceAtMost(today),
             today = today,
@@ -155,7 +161,7 @@ class HomeViewModel @Inject constructor(
             detailedSegments = detailedSegments,
             period = period,
             firstLaunchDate = firstLaunchDate ?: LocalDate.EPOCH,
-        )
+        ).copy(dayReelCount = if (reelsDate == selectedDate) reelCount else 0)
     }
 
     /** The blocking config, with its interval window rolled forward to the one running now. */
@@ -166,21 +172,15 @@ class HomeViewModel @Inject constructor(
         }
         .distinctUntilChanged()
 
-    private val reelSummary = currentDate.flatMapLatest { today ->
-        reelCountStore.observeRange(today.minusDays(6), today).map { counts -> buildReelSummary(today, counts) }
-    }
-
     private val usageSnapshot = combine(
         currentBlockingConfig,
         currentDate.flatMapLatest { date -> sessionSegmentStore.observeTotalDuration(date) },
         sessionSegmentsForCurrentDay,
-        reelSummary,
-    ) { blockingConfig, currentUsage, usageSegment, reels ->
+    ) { blockingConfig, currentUsage, usageSegment ->
         UsageSnapshot(
             blockingConfig = blockingConfig,
             currentUsage = currentUsage,
             sessionSegment = usageSegment,
-            reels = reels,
         )
     }
 
@@ -230,7 +230,6 @@ class HomeViewModel @Inject constructor(
             listSessionSegments = usage.sessionSegment,
             usageAnalytics = analytics,
             averagePeriod = averagePeriod,
-            reels = usage.reels,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -452,7 +451,6 @@ data class HomeUiState(
     val listSessionSegments: List<SessionSegment> = emptyList(),
     val usageAnalytics: UsageAnalyticsUiState = UsageAnalyticsUiState(),
     val averagePeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
-    val reels: ReelSummary = ReelSummary(),
 )
 
 private fun buildUsageAnalyticsUiState(
@@ -561,9 +559,4 @@ private fun IntervalUsage.emitUntilExpired(lengthMillis: Long): Flow<IntervalUsa
     }
 }
 
-private data class UsageSnapshot(
-    val blockingConfig: BlockingConfig,
-    val currentUsage: Long,
-    val sessionSegment: List<SessionSegment>,
-    val reels: ReelSummary,
-)
+private data class UsageSnapshot(val blockingConfig: BlockingConfig, val currentUsage: Long, val sessionSegment: List<SessionSegment>)

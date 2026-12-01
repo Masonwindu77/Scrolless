@@ -677,10 +677,8 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (analytics.selectedDate == analytics.today) {
-                    ReelCountCard(reels = uiState.reels)
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
+                ReelCountCard(count = analytics.dayReelCount)
+                Spacer(modifier = Modifier.height(8.dp))
 
                 AnimatedVisibility(
                     visible = analytics.selectedDate == analytics.today,
