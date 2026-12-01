@@ -501,6 +501,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun countReel(app: BlockableApp) {
         Timber.d("Counting a reel (app=%s)", app)
+        contentSession?.takeIf { it.app.app == app }?.addReel()
         serviceScope.launch { reelCountStore.increment(app) }
     }
 
@@ -691,7 +692,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Records viewing time in the session tracker and closes the session with the blocking manager. */
     private suspend fun saveViewing(finished: FinishedViewing) {
         if (finished.durationMillis >= MIN_TRACKED_DURATION_MILLIS) {
-            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app)
+            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app, finished.reelCount)
             blockingManager.onExitBlockedContent(finished.startedAtMillis, finished.endedAtMillis)
         } else {
             // Sub-second duration (such as content immediately blocked on enter) does not count as viewed content.

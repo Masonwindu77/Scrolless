@@ -353,6 +353,16 @@ fun TimelineTickLabels() {
 fun SessionChunkRow(segment: SessionSegment) {
     val startTime = segment.startDateTime.toLocalTime()
     val endTime = segment.startDateTime.plusNanos(TimeUnit.MILLISECONDS.toNanos(segment.durationMillis)).toLocalTime()
+    val duration = segment.durationMillis.formatAnalyticsDuration()
+    val durationAndReels = if (segment.reelCount > 0) {
+        stringResource(
+            R.string.usage_analytics_duration_and_reels,
+            duration,
+            pluralStringResource(R.plurals.usage_analytics_reel_count, segment.reelCount, segment.reelCount),
+        )
+    } else {
+        duration
+    }
     Row(
         modifier = Modifier.padding(start = 10.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -387,9 +397,9 @@ fun SessionChunkRow(segment: SessionSegment) {
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             AutoResizingText(
-                text = segment.durationMillis.formatAnalyticsDuration(),
+                text = durationAndReels,
                 modifier = Modifier
-                    .widthIn(min = 54.dp, max = 92.dp)
+                    .widthIn(min = 54.dp, max = 140.dp)
                     .padding(horizontal = 8.dp, vertical = 5.dp),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -512,7 +522,7 @@ private fun previewUsageAnalytics(populated: Boolean): UsageAnalyticsUiState {
         emptyList()
     } else {
         listOf(
-            SessionSegment(BlockableApp.REELS, TimeUnit.MINUTES.toMillis(18), date.atTime(8, 10)),
+            SessionSegment(BlockableApp.REELS, TimeUnit.MINUTES.toMillis(18), date.atTime(8, 10), reelCount = 24),
             SessionSegment(BlockableApp.SHORTS, TimeUnit.MINUTES.toMillis(12), date.atTime(12, 35)),
             SessionSegment(BlockableApp.TIKTOK, TimeUnit.MINUTES.toMillis(22), date.atTime(19, 20)),
             SessionSegment(BlockableApp.REELS, TimeUnit.MINUTES.toMillis(9), date.atTime(22, 5)),

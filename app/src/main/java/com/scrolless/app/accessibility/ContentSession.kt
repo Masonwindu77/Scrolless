@@ -46,6 +46,12 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     /** Set once the entry check lets the user view. Reels aren't counted before that. */
     var entryAllowed: Boolean = false
 
+    private var reelCount = 0
+
+    fun addReel() {
+        reelCount++
+    }
+
     /** Whether a cover has stopped this session's viewing time but screen detection must continue. */
     var isCovered: Boolean = false
         private set
@@ -74,11 +80,11 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
 
     private fun finishOnce(nowMillis: Long): FinishedViewing {
         viewingFinished = true
-        return FinishedViewing(app, startedAtMillis, maxOf(startedAtMillis, nowMillis))
+        return FinishedViewing(app, startedAtMillis, maxOf(startedAtMillis, nowMillis), reelCount)
     }
 }
 
 /** Completed viewing session ready to be saved to usage history. */
-internal data class FinishedViewing(val app: ResolvedBlockableApp, val startedAtMillis: Long, val endedAtMillis: Long) {
+internal data class FinishedViewing(val app: ResolvedBlockableApp, val startedAtMillis: Long, val endedAtMillis: Long, val reelCount: Int) {
     val durationMillis: Long get() = endedAtMillis - startedAtMillis
 }
