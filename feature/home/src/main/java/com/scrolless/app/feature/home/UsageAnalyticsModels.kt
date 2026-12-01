@@ -42,6 +42,8 @@ data class UsageAnalyticsUiState(
     val weekdayAverages: List<WeekdayUsageAverage> = emptyList(),
     val canNavigateNext: Boolean = false,
     val dataStartDate: LocalDate = ZonedDateTime.now().toLocalDate(),
+    /** Reels counted on [selectedDate]. */
+    val dayReelCount: Int = 0,
 )
 
 @Immutable

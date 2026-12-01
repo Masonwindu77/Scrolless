@@ -100,7 +100,7 @@ Instagram is filtered by view ID only, not by height. Facebook needs all of: its
 - **Detector:** `app/.../accessibility/ReelBoundaryDetector.kt`, plain Kotlin that takes a small `ScrollSignal` instead of `AccessibilityEvent`, so tests run on the JVM. Its state is per app and outlives a `ContentSession`.
 - **Service:** `ScrollessBlockAccessibilityService` feeds the detector from scroll events and starts and ends visits (`syncReelVisit`). `countReel(app)` is the one place a reel is counted.
 - **Storage:** table `reel_counts` (`date`, `app`, `count`), one row per app per day, through `ReelCountStore`. Database version 13. Nothing deletes old days.
-- **Home screen:** `ReelCountCard` shows today's total and a daily average. Tapping it opens today split by app and the last seven days. The average includes today and starts at the first recorded day in those seven.
+- **Home screen:** a slim card under the circle shows the selected day's reel total, including 0, and the timeline header shows it too when above 0. The per-entry counts stay on the timeline. A daily average comes back in [issue #13](https://github.com/Masonwindu77/Scrolless/issues/13).
 - **Timeline entries:** `ContentSession` holds the reels counted while viewing, and they are saved with the duration in `session_segments.reelCount` (database version 15). A viewing across midnight shares them by time on each side. Entries with 0 show the time only. Visits under 3 s are not recorded, so they count toward neither the timeline nor the limits.
 - **Privacy lock:** the manifest removes the INTERNET permission.
 - The new strings are English only.
