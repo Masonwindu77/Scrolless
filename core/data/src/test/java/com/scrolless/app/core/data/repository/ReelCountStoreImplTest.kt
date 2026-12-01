@@ -84,6 +84,16 @@ class ReelCountStoreImplTest : BaseTest() {
         )
     }
 
+    @Test
+    fun `clearing a day deletes only that day`() = runTest {
+        val yesterday = monday.minusDays(1)
+
+        store.clearDay(yesterday)
+
+        coVerify(exactly = 1) { dao.deleteDay(yesterday) }
+        coVerify(exactly = 0) { dao.deleteDay(monday) }
+    }
+
     private class MutableTimeProvider(var currentDate: LocalDate) : TimeProvider {
         override fun currentTimeInMillis(): Long = 0L
 

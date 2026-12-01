@@ -26,6 +26,8 @@ interface ReelCountStore {
     /** Adds one reel to today's count for [app]. */
     suspend fun increment(app: BlockableApp)
 
+    suspend fun clearDay(date: LocalDate)
+
     /** Counts for [date]. Apps with no reels that day are absent. */
     fun observeDay(date: LocalDate): Flow<Map<BlockableApp, Int>>
 

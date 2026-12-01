@@ -401,6 +401,7 @@ class HomeViewModel @Inject constructor(
                 date = date,
                 sessionSegments = emptyList(),
             )
+            reelCountStore.clearDay(date)
         }
     }
 

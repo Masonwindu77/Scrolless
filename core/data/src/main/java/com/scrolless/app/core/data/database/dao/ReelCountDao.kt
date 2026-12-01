@@ -35,6 +35,9 @@ abstract class ReelCountDao {
     @Query("SELECT * FROM reel_counts WHERE date >= :start AND date <= :endInclusive ORDER BY date ASC")
     abstract fun observeRange(start: LocalDate, endInclusive: LocalDate): Flow<List<ReelCountEntity>>
 
+    @Query("DELETE FROM reel_counts WHERE date = :date")
+    abstract suspend fun deleteDay(date: LocalDate)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract suspend fun insertIfMissing(entity: ReelCountEntity)
 
