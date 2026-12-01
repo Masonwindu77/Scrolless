@@ -501,6 +501,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun countReel(app: BlockableApp) {
         Timber.d("Counting a reel (app=%s)", app)
+        contentSession?.takeIf { it.app.app == app }?.addReel()
         serviceScope.launch { reelCountStore.increment(app) }
     }
 
@@ -690,11 +691,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     /** Records viewing time in the session tracker and closes the session with the blocking manager. */
     private suspend fun saveViewing(finished: FinishedViewing) {
-        if (finished.durationMillis >= MIN_TRACKED_DURATION_MILLIS) {
-            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app)
+        if (finished.isLongEnoughToRecord) {
+            sessionTracker.addToDailyUsage(finished.durationMillis, finished.app.app, finished.reelCount)
             blockingManager.onExitBlockedContent(finished.startedAtMillis, finished.endedAtMillis)
         } else {
-            // Sub-second duration (such as content immediately blocked on enter) does not count as viewed content.
             blockingManager.onExitBlockedContent(finished.startedAtMillis, finished.startedAtMillis)
         }
     }
@@ -902,9 +902,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private companion object {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
-
-        /** Minimum viewing duration required to record usage. Sub-second visits (like immediate blocks) are ignored. */
-        const val MIN_TRACKED_DURATION_MILLIS = 1_000L
 
         /** How long after connecting the service will bring the app back if it was waiting. */
         val WAITING_FOR_ACCESSIBILITY_WINDOW = 5.seconds
