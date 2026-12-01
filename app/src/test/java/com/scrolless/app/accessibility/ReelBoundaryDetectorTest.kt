@@ -186,4 +186,61 @@ class ReelBoundaryDetectorTest {
         detector.onVisitStarted(BlockableApp.REELS, 4_000L)
         assertNull(scroll(instagram(3), atMillis = 4_100L))
     }
+
+    @Test
+    fun `leaving the current reel is reported in either direction`() {
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+
+        assertNull("the opening reel's own position", detector.reelLeftBy(instagram(4)))
+        assertNull("snapping back to it", detector.reelLeftBy(instagram(4)))
+        assertEquals(BlockableApp.REELS, detector.reelLeftBy(instagram(5)))
+        assertEquals("back to a seen reel", BlockableApp.REELS, detector.reelLeftBy(instagram(4)))
+    }
+
+    @Test
+    fun `an opening position from just before the visit is the current reel`() {
+        detector.reelLeftBy(instagram(9))
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+
+        assertNull(detector.reelLeftBy(instagram(9)))
+        assertEquals(BlockableApp.REELS, detector.reelLeftBy(instagram(8)))
+    }
+
+    @Test
+    fun `facebook's first position in a new visit is already a swipe`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        detector.reelLeftBy(facebook(3))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 0L)
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 120_000L)
+
+        assertEquals(BlockableApp.FACEBOOK, detector.reelLeftBy(facebook(3)))
+        assertNull(detector.reelLeftBy(facebook(3)))
+    }
+
+    @Test
+    fun `facebook's first position after resuming a visit is already a swipe`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        detector.reelLeftBy(facebook(1))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 10_000L)
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 20_000L)
+
+        assertEquals(BlockableApp.FACEBOOK, detector.reelLeftBy(facebook(1)))
+    }
+
+    @Test
+    fun `facebook swipes can't be seen in a short window`() {
+        assertFalse(detector.canSeeSwipes(BlockableApp.FACEBOOK, windowHeightFraction = 0.5f))
+        assertTrue(detector.canSeeSwipes(BlockableApp.FACEBOOK, windowHeightFraction = 1f))
+        assertTrue("instagram's pager has no height filter", detector.canSeeSwipes(BlockableApp.REELS, windowHeightFraction = 0.5f))
+    }
+
+    @Test
+    fun `nothing is left outside a visit or from another list`() {
+        detector.reelLeftBy(instagram(1))
+        assertNull("no visit", detector.reelLeftBy(instagram(2)))
+
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+
+        assertNull(detector.reelLeftBy(instagram(7, viewId = "com.instagram.android:id/sticky_header_list")))
+    }
 }

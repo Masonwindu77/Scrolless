@@ -50,6 +50,7 @@ internal class ReelBoundaryDetector {
         var endedAtMillis: Long? = null
         val seen = mutableSetOf<Int>()
         var firstPosition: Int? = null
+        var current: Int? = null
         var heldPosition: Int? = null
         var heldAtMillis = 0L
     }
@@ -65,6 +66,8 @@ internal class ReelBoundaryDetector {
             visit.seen.clear()
             visit.firstPosition = null
         }
+        // Instagram's current position may be the opening report held from just before this start.
+        if (app == BlockableApp.FACEBOOK) visit.current = null
         visit.active = true
 
         val held = visit.heldPosition?.takeIf { nowMillis - visit.heldAtMillis <= HOLD_MILLIS }
@@ -90,6 +93,24 @@ internal class ReelBoundaryDetector {
         }
         return app.takeIf { visit.seen.add(position) }
     }
+
+    /**
+     * Returns the app whose current reel this scroll moved away from, in either direction. Unlike
+     * [onScroll], reels already seen count too.
+     */
+    fun reelLeftBy(signal: ScrollSignal): BlockableApp? {
+        val app = pagerApp(signal) ?: return null
+        val visit = visits.getValue(app)
+        val previous = visit.current
+        visit.current = signal.fromIndex
+        // Facebook reports no position for its opening reel, so its first report is already a swipe.
+        val moved = if (previous == null) app == BlockableApp.FACEBOOK else previous != signal.fromIndex
+        return app.takeIf { visit.active && moved }
+    }
+
+    /** False when [app]'s window is too short for its pager to pass the height filter. */
+    fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean =
+        app != BlockableApp.FACEBOOK || windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION
 
     fun onVisitEnded(app: BlockableApp, nowMillis: Long) {
         val visit = visits[app]?.takeIf { it.active } ?: return

@@ -26,6 +26,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import com.scrolless.app.BuildConfig
+import com.scrolless.app.R
 import com.scrolless.app.core.accessibility.AccessibilityServiceConnection
 import com.scrolless.app.core.blocking.BlockingManager
 import com.scrolless.app.core.model.BlockOption
@@ -39,6 +40,7 @@ import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.debug.DebugOverlayConfig
+import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -94,6 +96,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         timerOverlayManager.attachServiceContext(this)
+        kickOutPrompt.attachServiceContext(this)
+        blockedNotice.attachServiceContext(this)
         blockedContentOverlayManager.attachServiceContext(this)
 
         if (BuildConfig.DEBUG) {
@@ -137,9 +141,23 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Decides which scrolls land on a new reel. Outlives sessions so a short gap doesn't recount. */
     private val reelDetector = ReelBoundaryDetector()
 
+    /** Holds a kick-out until the next reel when time runs out mid-reel. */
+    private val kickOutGate = KickOutGate()
+
+    /** Whether the user wants to finish the current reel before being blocked. */
+    private var currentFinishCurrentReel: Boolean = true
+
     /** Manages the floating timer overlay that shows remaining or elapsed time. */
     @Inject
     lateinit var timerOverlayManager: TimerOverlayManager
+
+    /** The "time's up" card shown while a kick-out waits for the next swipe. */
+    @Inject
+    lateinit var kickOutPrompt: BlockCardOverlayManager
+
+    /** Tells the user why they were just sent back. Kept apart so leaving the reel doesn't close it. */
+    @Inject
+    lateinit var blockedNotice: BlockCardOverlayManager
 
     /** Manages the blocker overlay placed directly over distracting video players. */
     @Inject
@@ -212,6 +230,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         val elapsed = System.currentTimeMillis() - session.startedAtMillis
 
         if (isBlockingSuppressed) {
+            cancelKickOut()
             // While paused or suppressed, continue scheduling so usage and timer overlay stay current.
             Timber.v(
                 "Periodic check skipped: elapsed=%d ms, paused=%b, suppressed=%b",
@@ -220,6 +239,15 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 session.blockingSuppressed,
             )
             mainHandler.postDelayed(videoCheckRunnable, 1000)
+        } else if (kickOutGate.isArmed) {
+            // Don't ask the blocking manager again: repeated checks trip Block All's loop guard.
+            if (session.content.isStories || !canSeeSwipes(session)) {
+                Timber.i("Can't see the next swipe any more. Blocking now.")
+                cancelKickOut()
+                serviceScope.launch { enforceBlocking(session) }
+            } else {
+                mainHandler.postDelayed(videoCheckRunnable, 1000)
+            }
         } else {
             Timber.v("Periodic check running: elapsed=%d ms", elapsed)
             serviceScope.launch {
@@ -227,8 +255,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 if (viewingSession !== session) return@launch
                 when (action) {
                     is BlockingResult.BlockNow -> {
-                        Timber.i("Periodic check: limit reached (elapsed=%d). Navigating back.", elapsed)
-                        enforceBlocking(session)
+                        Timber.i("Periodic check: limit reached (elapsed=%d)", elapsed)
+                        blockNowOrAtNextReel(session)
                     }
 
                     is BlockingResult.CheckLater -> {
@@ -289,6 +317,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             userSettingsStore.getTimerOverlayEnabled().collect { currentTimerOverlayEnabled = it }
         }
 
+        serviceScope.launch {
+            userSettingsStore.getFinishCurrentReel().collect { currentFinishCurrentReel = it }
+        }
+
         // Re-detect an open video when the DM preference changes, then apply the new decision.
         serviceScope.launch {
             userSettingsStore.getAllowVideosSentByDm().collect {
@@ -322,7 +354,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      */
     private fun handleTrackedAppExit(reason: String) {
         // A window cover can outlive tracking while its parent animates away. Screen-off clears it.
-        if (!powerManager.isInteractive) blockedContentOverlayManager.hide()
+        if (!powerManager.isInteractive) {
+            blockedContentOverlayManager.hide()
+            blockedNotice.hide()
+        }
         if (contentSession == null && currentForegroundBrainRotApp == null) {
             return
         }
@@ -434,7 +469,22 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             sourceHeightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
             fromIndex = event.fromIndex,
         )
-        reelDetector.onScroll(signal, System.currentTimeMillis())?.let(::countReel)
+        val leftReelOf = reelDetector.reelLeftBy(signal)
+        val newReelOf = reelDetector.onScroll(signal, System.currentTimeMillis())
+        // The reel that gets the user kicked out isn't watched, so it isn't counted.
+        if (leftReelOf != null && kickOutIfWaiting(leftReelOf)) return
+        newReelOf?.let(::countReel)
+    }
+
+    /** Blocks if time ran out earlier and this swipe leaves the reel the user was allowed to finish. */
+    private fun kickOutIfWaiting(app: BlockableApp): Boolean {
+        val session = viewingSession ?: return false
+        if (isBlockingSuppressed || !kickOutGate.onSwipe(app)) return false
+        Timber.i("Swiped away from the reel. Blocking now.")
+        kickOutPrompt.hide()
+        stopPeriodicCheck()
+        serviceScope.launch { enforceBlocking(session) }
+        return true
     }
 
     /** Reels are counted while an allowed viewing session shows reels rather than Stories. */
@@ -492,6 +542,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         mainHandler.removeCallbacks(coveredContentCheck)
         blockedContentOverlayManager.hide()
         timerOverlayManager.cleanup()
+        kickOutPrompt.hide()
+        blockedNotice.hide()
         serviceScope.cancel()
     }
 
@@ -616,6 +668,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private fun onBlockedContentExited(appLeft: Boolean = false) {
         val session = contentSession
         contentSession = null
+        cancelKickOut()
         session?.let { reelDetector.onVisitEnded(it.app.app, System.currentTimeMillis()) }
         val hadCover = session?.content?.cover != null
         val finished = session?.finish(System.currentTimeMillis())
@@ -659,11 +712,49 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         Timber.d("Stopped periodic usage checks")
     }
 
+    /** Time ran out mid-viewing: wait for the next reel where possible, otherwise block now. */
+    private suspend fun blockNowOrAtNextReel(session: ContentSession) {
+        val waits = kickOutGate.arm(
+            app = session.app.app,
+            isStories = session.content.isStories,
+            // Content still being checked on entry has no reel to finish.
+            enabled = currentFinishCurrentReel && session.entryAllowed && !isBlockingSuppressed && canSeeSwipes(session),
+        )
+        if (waits) {
+            Timber.i("Blocking at the next swipe")
+            kickOutPrompt.show(
+                getString(R.string.kick_out_prompt_title),
+                BlockCardOverlayManager.Button(R.string.kick_out_prompt_leave_now) {
+                    cancelKickOut()
+                    stopPeriodicCheck()
+                    serviceScope.launch { enforceBlocking(session) }
+                },
+                BlockCardOverlayManager.Button(R.string.kick_out_prompt_after_reel),
+            )
+            startPeriodicCheck()
+        } else {
+            enforceBlocking(session)
+        }
+    }
+
+    private fun canSeeSwipes(session: ContentSession): Boolean = reelDetector.canSeeSwipes(
+        session.app.app,
+        contentScanner.windowHeightFraction(session.app, resources.displayMetrics.heightPixels),
+    )
+
+    private fun cancelKickOut() {
+        kickOutGate.clear()
+        kickOutPrompt.hide()
+    }
+
     /** Enforces the active blocking policy by attaching a cover overlay or performing Back navigation. */
     private suspend fun enforceBlocking(session: ContentSession) {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
-            is ContentBlockAction.PerformGlobalAction -> performGlobalAction(action.action)
+            is ContentBlockAction.PerformGlobalAction -> {
+                performGlobalAction(action.action)
+                showBlockedNotice(session)
+            }
 
             ContentBlockAction.CoverVideoRegion -> {
                 // The user may have switched apps while we were waiting for the blocking decision.
@@ -687,6 +778,19 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 scheduleCoveredContentCheck()
             }
         }
+    }
+
+    /** Says why the user was just sent back. Covered apps already say so on their cover. */
+    private suspend fun showBlockedNotice(session: ContentSession) {
+        val message = blockedMessage(this, loadTimerConfig(), session.startedAtMillis, System.currentTimeMillis())
+        blockedNotice.show(
+            message,
+            BlockCardOverlayManager.Button(R.string.blocked_message_ok) {
+                // If Back didn't leave the video, check again rather than leaving it unblocked.
+                refreshDetectedContent()
+                reconsiderVisibleContent()
+            },
+        )
     }
 
     /** Periodically checks whether a covered video is still on screen or if new allowance is available. */
@@ -732,10 +836,15 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
         serviceScope.launch {
             if (!current.isCovered) {
-                if (!isBlockingSuppressed &&
+                val shouldBlock = !isBlockingSuppressed &&
                     blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis) == BlockingResult.BlockNow
-                ) {
+                // A waiting kick-out no longer applies once the settings or a pause allow viewing.
+                cancelKickOut()
+                if (shouldBlock) {
                     enforceBlocking(current)
+                } else if (viewingSession === current) {
+                    // The check may have stopped, for example after a block that didn't leave the video.
+                    startPeriodicCheck()
                 }
             } else {
                 // Query blocking policy without starting a viewing session or recording usage prematurely.

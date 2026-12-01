@@ -83,6 +83,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, onNavigateBack: () -> Unit, vi
         onAllowVideosSentByDmChange = viewModel::onAllowVideosSentByDmChange,
         onTimerOverlayEnabledChange = viewModel::onTimerOverlayEnabledChange,
         onIncludeStoriesChange = viewModel::onIncludeStoriesChange,
+        onFinishCurrentReelChange = viewModel::onFinishCurrentReelChange,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -96,6 +97,7 @@ private fun SettingsScreenContent(
     onAllowVideosSentByDmChange: (Boolean) -> Unit,
     onTimerOverlayEnabledChange: (Boolean) -> Unit,
     onIncludeStoriesChange: (Boolean) -> Unit,
+    onFinishCurrentReelChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
@@ -169,6 +171,16 @@ private fun SettingsScreenContent(
                 PauseDurationItem(
                     pauseDurationMinutes = uiState.pauseDurationMinutes,
                     onPauseDurationChange = onPauseDurationChange,
+                )
+
+                SettingsDivider()
+
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_finish_current_reel_title),
+                    description = stringResource(R.string.settings_finish_current_reel_description),
+                    note = stringResource(R.string.settings_finish_current_reel_note),
+                    checked = uiState.finishCurrentReel,
+                    onCheckedChange = onFinishCurrentReelChange,
                 )
 
                 SettingsDivider()
@@ -407,6 +419,7 @@ private fun SettingsScreenPreview() {
             onAllowVideosSentByDmChange = {},
             onTimerOverlayEnabledChange = {},
             onIncludeStoriesChange = {},
+            onFinishCurrentReelChange = {},
         )
     }
 }

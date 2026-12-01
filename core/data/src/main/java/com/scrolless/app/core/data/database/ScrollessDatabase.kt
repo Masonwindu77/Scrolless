@@ -37,7 +37,7 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
         SessionSegmentEntity::class,
         ReelCountEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -332,6 +332,11 @@ abstract class ScrollessDatabase : RoomDatabase() {
                     )
                     """.trimIndent(),
                 )
+            }
+        }
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN finish_current_reel INTEGER NOT NULL DEFAULT 1")
             }
         }
     }
