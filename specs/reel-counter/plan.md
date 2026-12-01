@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
-| Phase 2: kick out at the next swipe | Built, not yet checked on a phone |
+| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
 | Phase 3: the interrupter | Not started |
 
 Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
@@ -62,7 +62,7 @@ Phase 1 is the foundation. Phases 2 and 3 both depend on the same "new reel" sig
 
 ## Phase 0: the swipe signal (done)
 
-Debug builds log every scroll event from a monitored app with tag `ReelProbe` (`ReelProbeLogger.kt`). The service handles `TYPE_VIEW_SCROLLED` first and returns, so scroll events never reach the window scan.
+A temporary debug logger found these signals. It has been removed. The service handles `TYPE_VIEW_SCROLLED` first and returns, so scroll events never reach the window scan.
 
 | App | Signal that changes once per swipe |
 |---|---|
@@ -73,7 +73,7 @@ Debug builds log every scroll event from a monitored app with tag `ReelProbe` (`
 | TikTok | Not probed, [issue #1](https://github.com/Masonwindu77/Scrolless/issues/1) |
 | Lite apps | Not probed |
 
-To probe another app, follow [phase-0-plan.md](phase-0-plan.md). Don't assume one app behaves like another.
+To probe another app, restore the logger and follow [phase-0-plan.md](phase-0-plan.md). Don't assume one app behaves like another.
 
 ---
 
