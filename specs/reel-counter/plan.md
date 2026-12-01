@@ -10,9 +10,11 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Piece | State |
 |---|---|
 | Phase 0: probe the swipe signal | Done |
-| Phase 1: reel counter | Next (Instagram and Facebook) |
+| Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
 | Phase 2: kick out at the next swipe | Not started |
 | Phase 3: the interrupter | Not started |
+
+Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
 
 Tasks outside the phases are tracked as [issues on the fork](https://github.com/Masonwindu77/Scrolless/issues). If your task is an issue, the issue wins where it differs from this file.
 
@@ -75,7 +77,7 @@ To probe another app, follow [phase-0-plan.md](phase-0-plan.md). Don't assume on
 
 ---
 
-## Phase 1: reel counter
+## Phase 1: reel counter (done)
 
 **Scope:** Instagram (`BlockableApp.REELS`) and Facebook (`BlockableApp.FACEBOOK`). An app without a signal records **no count at all**, not even 1 for opening.
 
@@ -93,15 +95,16 @@ To probe another app, follow [phase-0-plan.md](phase-0-plan.md). Don't assume on
 
 Instagram is filtered by view ID only, not by height. Facebook needs all of: its package, a Facebook visit in progress, a nearly full screen source (at least 0.75 of screen height), class `androidx.recyclerview.widget.RecyclerView`, and its literal view ID.
 
-### Pieces
+### How it is built
 
-- **Detector:** `app/.../accessibility/ReelBoundaryDetector.kt`, plain Kotlin that takes a small data class instead of `AccessibilityEvent`, so tests run on the JVM. Its state is per app and outlives a `ContentSession`.
-- **Service:** feed the detector inside the `TYPE_VIEW_SCROLLED` block, outside the debug check.
-- **Storage:** table `reel_counts` (`date`, `app`, `count`), a `ReelCountStore` following `SessionSegmentStore`, database 12 → 13 with `MIGRATION_12_13`. Don't use SQLite UPSERT; old devices lack it. Use `TimeProvider` for today's date.
-- **Home screen:** today's reel count, split by app, and the last seven days.
-- **Privacy lock:** `<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />`, then check the merged manifest.
+- **Detector:** `app/.../accessibility/ReelBoundaryDetector.kt`, plain Kotlin that takes a small `ScrollSignal` instead of `AccessibilityEvent`, so tests run on the JVM. Its state is per app and outlives a `ContentSession`.
+- **Service:** `ScrollessBlockAccessibilityService` feeds the detector from scroll events and starts and ends visits (`syncReelVisit`). `countReel(app)` is the one place a reel is counted.
+- **Storage:** table `reel_counts` (`date`, `app`, `count`), one row per app per day, through `ReelCountStore`. Database version 13. Nothing deletes old days.
+- **Home screen:** `ReelCountCard` shows today's total and a daily average. Tapping it opens today split by app and the last seven days. The average includes today and starts at the first recorded day in those seven.
+- **Privacy lock:** the manifest removes the INTERNET permission.
+- The new strings are English only.
 
-**Done when:** 20 swiped reels show as 20 (±1) on both Instagram and Facebook, including opening and closing comments, the count survives a reboot, and usage history survives the upgrade.
+Check after changing any of this: 20 swiped reels show as 20 (±1) on both Instagram and Facebook, including opening and closing comments, the count survives a reboot, watching Stories adds nothing, and usage history survives a database upgrade.
 
 ### Known limits
 
@@ -118,7 +121,7 @@ Instagram is filtered by view ID only, not by height. Facebook needs all of: its
 Only apps with a counted signal can do this. Ask the owner what the others should do; blocking at once, as now, is the simple choice. A swipe back reports no new reel (rule 1), so it won't trigger the kick-out. Confirm that is wanted.
 
 ### 2a. Setting
-- New boolean `finishCurrentReel` (default true) on `UserSettingsEntity` with a migration, a getter/setter in `UserSettingsStore`, and a toggle in `SettingsScreen.kt` ("Let me finish the current reel").
+- New boolean `finishCurrentReel` (default true) on `UserSettingsEntity` with a migration (one version above the current database), a getter/setter in `UserSettingsStore`, and a toggle in `SettingsScreen.kt` ("Let me finish the current reel").
 
 ### 2b. Arm instead of block
 File: `ScrollessBlockAccessibilityService.kt`
@@ -128,7 +131,7 @@ File: `ScrollessBlockAccessibilityService.kt`
   - if `finishCurrentReel` is on, call `armKickOut(session)` instead.
   - Leave the "already over the limit on enter" path (`onBlockedContentEntered`) blocking immediately, since no reel is in progress.
 - `armKickOut` shows a small prompt (2c) and sets the deadline.
-- When Phase 1 counts a new reel and `pendingKickOut != null`, call `enforceBlocking(session)` right away and clear it.
+- When `countReel` counts a new reel and `pendingKickOut != null`, call `enforceBlocking(session)` right away and clear it.
 - Safety cap: if the deadline passes (default 90 s), enforce anyway.
 - Clear `pendingKickOut` on exit, pause, or a settings change that makes content allowed again.
 
@@ -196,6 +199,7 @@ To hand a task to an agent: "Read `specs/reel-counter/plan.md`, then do Phase N 
 
 - `app/src/main/java/com/scrolless/app/accessibility/ScrollessBlockAccessibilityService.kt`: event loop, sessions, blocking
 - `app/src/main/java/com/scrolless/app/accessibility/ContentSession.kt`: one viewing session
+- `app/src/main/java/com/scrolless/app/accessibility/ReelBoundaryDetector.kt`: what counts as a new reel
 - `core/domain/src/main/java/com/scrolless/app/core/model/BlockableApp.kt`: per-app detection
 - `core/data/src/main/java/com/scrolless/app/core/data/database/ScrollessDatabase.kt`: Room database
 - `core/data/src/main/java/com/scrolless/app/core/data/di/DataDiModule.kt`: database wiring and migrations

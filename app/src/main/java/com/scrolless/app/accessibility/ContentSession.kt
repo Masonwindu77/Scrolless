@@ -25,6 +25,8 @@ internal data class DetectedBlockedContent(
     val app: ResolvedBlockableApp,
     val blockingSuppressed: Boolean,
     val cover: ContentCover? = null,
+    /** True for a Stories viewer, which shares the app's session but never counts reels. */
+    val isStories: Boolean = false,
 ) {
     /** The action required for this screen: cover its video when possible, otherwise use the app's normal action. */
     val blockAction: ContentBlockAction
@@ -40,6 +42,9 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
 
     /** Whether blocking is temporarily skipped for this screen while viewing time is still counted. */
     val blockingSuppressed: Boolean get() = content.blockingSuppressed
+
+    /** Set once the entry check lets the user view. Reels aren't counted before that. */
+    var entryAllowed: Boolean = false
 
     /** Whether a cover has stopped this session's viewing time but screen detection must continue. */
     var isCovered: Boolean = false

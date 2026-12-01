@@ -188,7 +188,14 @@ internal class ContentScanner(
             app = blockableApp,
             blockingSuppressed = shouldSuppressBlocking(blockableApp, cover),
             cover = cover,
+            isStories = isStories(blockableApp, appWindows),
         )
+    }
+
+    private fun AccessibilityNodeInfo.isStories(blockableApp: ResolvedBlockableApp, appWindows: AppWindows): Boolean {
+        if (!includeStories()) return false
+        val storiesMethod = blockableApp.app.getStoriesDetectionMethod() ?: return false
+        return matchesDetectionMethod(blockableApp, storiesMethod, appWindows)
     }
 
     private fun AccessibilityNodeInfo.detectContentCover(

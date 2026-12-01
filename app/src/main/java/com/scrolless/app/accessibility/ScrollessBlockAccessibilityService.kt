@@ -20,6 +20,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.content.ComponentName
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -34,6 +35,7 @@ import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
 import com.scrolless.app.core.repository.BlockingConfigRepository
+import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.debug.DebugOverlayConfig
@@ -127,6 +129,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Store for user settings, pause durations, and app preferences. */
     @Inject
     lateinit var userSettingsStore: UserSettingsStore
+
+    /** Saves how many reels were viewed each day. */
+    @Inject
+    lateinit var reelCountStore: ReelCountStore
+
+    /** Decides which scrolls land on a new reel. Outlives sessions so a short gap doesn't recount. */
+    private val reelDetector = ReelBoundaryDetector()
 
     /** Manages the floating timer overlay that shows remaining or elapsed time. */
     @Inject
@@ -367,6 +376,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         // a swipe produces many of them and each scan walks the whole window tree.
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             if (BuildConfig.DEBUG) ReelProbeLogger.log(event, contentSession)
+            onReelScroll(event)
             return
         }
 
@@ -407,6 +417,41 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 blockedContentOverlayManager.hide()
             }
         }
+    }
+
+    /** Counts a reel if this scroll landed on a new one. */
+    private fun onReelScroll(event: AccessibilityEvent) {
+        val packageName = event.packageName?.toString() ?: return
+        // Reading the source asks the other app for it, so skip events that can't count.
+        if (event.fromIndex < 0) return
+        if (BlockableApp.REELS.resolvePackage(packageName) == null && BlockableApp.FACEBOOK.resolvePackage(packageName) == null) return
+        val source = event.source ?: return
+        val bounds = Rect().also(source::getBoundsInScreen)
+        val signal = ScrollSignal(
+            packageName = packageName,
+            className = event.className?.toString(),
+            viewId = source.viewIdResourceName,
+            sourceHeightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
+            fromIndex = event.fromIndex,
+        )
+        reelDetector.onScroll(signal, System.currentTimeMillis())?.let(::countReel)
+    }
+
+    /** Reels are counted while an allowed viewing session shows reels rather than Stories. */
+    private fun syncReelVisit(session: ContentSession) {
+        if (!session.entryAllowed) return
+        val app = session.app.app
+        val now = System.currentTimeMillis()
+        if (session.content.isStories) {
+            reelDetector.onVisitEnded(app, now)
+        } else if (reelDetector.onVisitStarted(app, now)) {
+            countReel(app)
+        }
+    }
+
+    private fun countReel(app: BlockableApp) {
+        Timber.d("Counting a reel (app=%s)", app)
+        serviceScope.launch { reelCountStore.increment(app) }
     }
 
     /** Records when the user opens or leaves a monitored app and adjusts tracking accordingly. */
@@ -460,6 +505,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             } else {
                 val suppressionChanged = activeSession.blockingSuppressed != detectedContent.blockingSuppressed
                 activeSession.content = detectedContent
+                // The same session can move between Stories and reels.
+                syncReelVisit(activeSession)
                 if (activeSession.isCovered && detectedContent.cover?.let { blockedContentOverlayManager.show(it) } != true) {
                     // The failed update removed the cover. Start a new viewing period below.
                     onBlockedContentExited()
@@ -497,9 +544,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             if (viewingSession !== session) return@launch
             if (!isBlockingSuppressed && shouldBlock) {
                 Timber.i("Blocking on enter")
+                reelDetector.onVisitBlocked(session.app.app)
                 enforceBlocking(session)
                 return@launch
             }
+            session.entryAllowed = true
+            syncReelVisit(session)
 
             // Viewing is allowed now, so remove any cover kept from an earlier visit.
             if (session.app.coverDetector != null) {
@@ -566,6 +616,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private fun onBlockedContentExited(appLeft: Boolean = false) {
         val session = contentSession
         contentSession = null
+        session?.let { reelDetector.onVisitEnded(it.app.app, System.currentTimeMillis()) }
         val hadCover = session?.content?.cover != null
         val finished = session?.finish(System.currentTimeMillis())
         stopPeriodicCheck()

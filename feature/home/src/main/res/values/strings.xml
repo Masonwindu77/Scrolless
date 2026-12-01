@@ -241,5 +241,10 @@
     <string name="usage_analytics_day_sat">Sat</string>
     <string name="usage_analytics_day_sun">Sun</string>
     <string name="visit_github">Visit GitHub Repository</string>
+    <string name="reels_today">Reels today</string>
+    <string name="reels_last_7_days">Last 7 days</string>
+    <string name="reels_daily_average">Daily average: %1$d</string>
+    <string name="reels_details">Details</string>
+    <string name="reels_total">Total</string>
 
 </resources>

@@ -1,0 +1,189 @@
+/*
+ * Copyright (C) 2026 Scrolless
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.scrolless.app.accessibility
+
+import com.scrolless.app.core.model.BlockableApp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReelBoundaryDetectorTest {
+
+    private val detector = ReelBoundaryDetector()
+
+    private fun instagram(
+        fromIndex: Int,
+        packageName: String = "com.instagram.android",
+        viewId: String? = "com.instagram.android:id/clips_viewer_view_pager",
+        heightFraction: Float = 0.9f,
+    ) = ScrollSignal(packageName, "androidx.viewpager.widget.ViewPager", viewId, heightFraction, fromIndex)
+
+    private fun facebook(
+        fromIndex: Int,
+        packageName: String = "com.facebook.katana",
+        className: String? = "androidx.recyclerview.widget.RecyclerView",
+        viewId: String? = "com.facebook.katana:id/(name removed)",
+        heightFraction: Float = 0.9f,
+    ) = ScrollSignal(packageName, className, viewId, heightFraction, fromIndex)
+
+    private fun scroll(signal: ScrollSignal, atMillis: Long = 0L) = detector.onScroll(signal, atMillis)
+
+    @Test
+    fun `instagram counts each new position once`() {
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+
+        assertEquals(BlockableApp.REELS, scroll(instagram(4)))
+        assertEquals(BlockableApp.REELS, scroll(instagram(5)))
+        assertNull("half swipe snaps back to the same reel", scroll(instagram(5)))
+        assertNull("swipe back", scroll(instagram(4)))
+        assertNull("and forward again", scroll(instagram(5)))
+        assertEquals(BlockableApp.REELS, scroll(instagram(6), atMillis = 1L))
+        assertEquals("a fast second swipe", BlockableApp.REELS, scroll(instagram(7), atMillis = 2L))
+    }
+
+    @Test
+    fun `instagram ignores other sources but not other heights`() {
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+
+        assertNull(scroll(instagram(1, packageName = "com.example.launcher")))
+        assertNull(scroll(instagram(2, viewId = "com.instagram.android:id/sticky_header_list")))
+        assertNull(scroll(instagram(3, viewId = null)))
+        assertNull(scroll(instagram(-1)))
+        assertEquals(BlockableApp.REELS, scroll(instagram(4, heightFraction = 0.3f)))
+    }
+
+    @Test
+    fun `apps without a signal are never counted`() {
+        assertFalse(detector.onVisitStarted(BlockableApp.SHORTS, 0L))
+        assertFalse(detector.onVisitStarted(BlockableApp.INSTAGRAM_LITE, 0L))
+        assertNull(scroll(instagram(1, packageName = "com.google.android.youtube")))
+    }
+
+    @Test
+    fun `instagram visit start counts nothing on its own`() {
+        assertFalse(detector.onVisitStarted(BlockableApp.REELS, 0L))
+    }
+
+    @Test
+    fun `instagram opening position held from just before the visit counts once`() {
+        assertNull(scroll(instagram(9), atMillis = 1_000L))
+
+        assertTrue(detector.onVisitStarted(BlockableApp.REELS, 3_000L))
+        assertNull(scroll(instagram(9), atMillis = 3_100L))
+        assertEquals(BlockableApp.REELS, scroll(instagram(10), atMillis = 4_000L))
+    }
+
+    @Test
+    fun `instagram drops a held position older than two seconds`() {
+        scroll(instagram(9), atMillis = 1_000L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.REELS, 3_001L))
+        assertEquals(BlockableApp.REELS, scroll(instagram(9), atMillis = 3_100L))
+    }
+
+    @Test
+    fun `a blocked visit drops the held position`() {
+        scroll(instagram(9), atMillis = 1_000L)
+        detector.onVisitBlocked(BlockableApp.REELS)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.REELS, 1_500L))
+    }
+
+    @Test
+    fun `facebook counts the opening reel at visit start`() {
+        assertTrue(detector.onVisitStarted(BlockableApp.FACEBOOK, 0L))
+        assertNull("opening event has no position", scroll(facebook(-1)))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(2)))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(3)))
+        assertNull(scroll(facebook(2)))
+    }
+
+    @Test
+    fun `facebook treats positions below the first one reported as seen`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        scroll(facebook(2))
+
+        assertNull(scroll(facebook(1)))
+        assertNull(scroll(facebook(0)))
+    }
+
+    @Test
+    fun `facebook ignores scrolls outside a visit`() {
+        assertNull(scroll(facebook(7), atMillis = 1_000L))
+
+        assertTrue(detector.onVisitStarted(BlockableApp.FACEBOOK, 1_500L))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(7), atMillis = 2_000L))
+    }
+
+    @Test
+    fun `facebook only accepts the full screen reels list`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+
+        assertNull(scroll(facebook(1, packageName = "com.example.launcher")))
+        assertNull(scroll(facebook(2, heightFraction = 0.74f)))
+        assertNull(scroll(facebook(3, className = "androidx.viewpager.widget.ViewPager")))
+        assertNull(scroll(facebook(4, viewId = "android:id/list")))
+        assertNull(scroll(facebook(5, viewId = null)))
+        assertNull(scroll(facebook(-1)))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(6, heightFraction = 0.75f)))
+    }
+
+    @Test
+    fun `back within a minute carries on the same visit`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        scroll(facebook(2))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 10_000L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.FACEBOOK, 70_000L))
+        assertNull(scroll(facebook(2)))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(3)))
+    }
+
+    @Test
+    fun `back after more than a minute starts fresh`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        scroll(facebook(5))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 10_000L)
+
+        assertTrue(detector.onVisitStarted(BlockableApp.FACEBOOK, 70_001L))
+        assertEquals(BlockableApp.FACEBOOK, scroll(facebook(1)))
+    }
+
+    @Test
+    fun `ending a visit that never started does not extend the gap`() {
+        detector.onVisitStarted(BlockableApp.FACEBOOK, 0L)
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 0L)
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 59_000L)
+
+        assertTrue(detector.onVisitStarted(BlockableApp.FACEBOOK, 61_000L))
+    }
+
+    @Test
+    fun `each app keeps its own visit`() {
+        detector.onVisitStarted(BlockableApp.REELS, 0L)
+        scroll(instagram(3))
+        detector.onVisitEnded(BlockableApp.REELS, 1_000L)
+
+        assertTrue(detector.onVisitStarted(BlockableApp.FACEBOOK, 2_000L))
+        detector.onVisitEnded(BlockableApp.FACEBOOK, 3_000L)
+
+        detector.onVisitStarted(BlockableApp.REELS, 4_000L)
+        assertNull(scroll(instagram(3), atMillis = 4_100L))
+    }
+}
