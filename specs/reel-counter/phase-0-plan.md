@@ -2,9 +2,26 @@
 
 How to find out whether an app sends something that changes exactly once per reel swipe. Used for Phase 0, and again for any app not yet counted. Background and results: [plan.md](plan.md).
 
-The logger is already built. In debug builds, `ReelProbeLogger.kt` logs each `TYPE_VIEW_SCROLLED` event from a monitored app with tag `ReelProbe`: class, view ID, source height, `fromIndex`, `toIndex`, `itemCount`, scroll values and session state. It never logs on-screen text.
+The logger was removed from the app after Phase 0. Restore it first (below). In debug builds, `ReelProbeLogger.kt` logs each `TYPE_VIEW_SCROLLED` event from a monitored app with tag `ReelProbe`: class, view ID, source height, `fromIndex`, `toIndex`, `itemCount`, scroll values and session state. It never logs on-screen text.
 
 These steps need a person with the phone.
+
+## Restore the logger
+
+On a throwaway branch, bring the file back from the commit before it was deleted:
+
+```sh
+f=app/src/main/java/com/scrolless/app/accessibility/ReelProbeLogger.kt
+git checkout "$(git log -1 --format=%h --diff-filter=D -- $f)^" -- $f
+```
+
+Then add this as the first line inside the `TYPE_VIEW_SCROLLED` branch of `ScrollessBlockAccessibilityService.onAccessibilityEvent`:
+
+```kotlin
+if (BuildConfig.DEBUG) ReelProbeLogger.log(event, contentSession)
+```
+
+Don't merge either change back.
 
 ## Set up
 

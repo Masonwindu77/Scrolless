@@ -410,7 +410,6 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         // Scroll events only feed reel counting. Never send them to the window scan below:
         // a swipe produces many of them and each scan walks the whole window tree.
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
-            if (BuildConfig.DEBUG) ReelProbeLogger.log(event, contentSession)
             onReelScroll(event)
             return
         }
