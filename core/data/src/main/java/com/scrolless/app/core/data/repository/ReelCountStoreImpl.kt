@@ -35,6 +35,10 @@ class ReelCountStoreImpl @Inject constructor(private val timeProvider: TimeProvi
         reelCountDao.increment(timeProvider.localDateNow(), app)
     }
 
+    override suspend fun clearDay(date: LocalDate) {
+        reelCountDao.deleteDay(date)
+    }
+
     override fun observeDay(date: LocalDate): Flow<Map<BlockableApp, Int>> =
         reelCountDao.observeRange(date, date).map { rows -> rows.associate { it.app to it.count } }
 
