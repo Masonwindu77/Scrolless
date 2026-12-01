@@ -17,7 +17,6 @@
 package com.scrolless.app.feature.settings
 
 import android.content.res.Configuration
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -88,7 +87,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, onNavigateBack: () -> Unit, vi
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SettingsScreenContent(
     modifier: Modifier = Modifier,
@@ -226,7 +224,7 @@ private fun SettingsSectionLabel(label: String, modifier: Modifier = Modifier) {
 private fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -248,6 +246,9 @@ private fun PauseDurationItem(pauseDurationMinutes: Int, onPauseDurationChange: 
     val hapticHelper = rememberHapticHelper()
     var sliderValue by remember(pauseDurationMinutes) {
         mutableIntStateOf(pauseDurationMinutes)
+    }
+    val sliderState = remember(pauseDurationMinutes) {
+        SliderState(value = pauseDurationMinutes.toFloat(), steps = 13, trackRange = 1f..15f)
     }
     val sliderTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
     val valueLabel = pluralStringResource(R.plurals.settings_pause_duration_value, sliderValue, sliderValue)
@@ -281,8 +282,9 @@ private fun PauseDurationItem(pauseDurationMinutes: Int, onPauseDurationChange: 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Slider(
-            value = sliderValue.toFloat(),
+            state = sliderState,
             onValueChange = {
+                sliderState.value = it
                 val newValue = it.roundToInt()
                 if (newValue != sliderValue) {
                     hapticHelper.playTick()
@@ -295,8 +297,6 @@ private fun PauseDurationItem(pauseDurationMinutes: Int, onPauseDurationChange: 
                     onPauseDurationChange(sliderValue)
                 }
             },
-            valueRange = 1f..15f,
-            steps = 13,
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
