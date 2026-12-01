@@ -84,7 +84,10 @@ internal class ContentSession(var content: DetectedBlockedContent, val startedAt
     }
 }
 
+private const val MIN_RECORDED_DURATION_MILLIS = 3_000L
+
 /** Completed viewing session ready to be saved to usage history. */
 internal data class FinishedViewing(val app: ResolvedBlockableApp, val startedAtMillis: Long, val endedAtMillis: Long, val reelCount: Int) {
     val durationMillis: Long get() = endedAtMillis - startedAtMillis
+    val isLongEnoughToRecord: Boolean get() = durationMillis >= MIN_RECORDED_DURATION_MILLIS
 }

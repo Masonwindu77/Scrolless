@@ -78,6 +78,12 @@ class ContentSessionTest {
     }
 
     @Test
+    fun `only viewings of at least three seconds are recorded`() {
+        assertFalse(ContentSession(content, 1_000).finish(3_999)!!.isLongEnoughToRecord)
+        assertTrue(ContentSession(content, 1_000).finish(4_000)!!.isLongEnoughToRecord)
+    }
+
+    @Test
     fun `clock moving backwards cannot record negative usage`() {
         val session = ContentSession(content, 10_000)
 
