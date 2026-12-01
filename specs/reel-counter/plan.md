@@ -12,7 +12,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
-| Phase 3: the interrupter | Not started |
+| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Rounds 2 and 3 not started |
 
 Phase 1 is in review. Until it is merged into `main`, start new work from `feat/phase1-reel-counter`.
 
@@ -128,7 +128,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 - The reel-count limit is deferred.
 - Time spent in the grace period counts as viewing time.
 - Prompts sit in the middle of the screen with large text, dim and block the rest of it, and stay until tapped.
-- Every block that sends the user back then says why, every time.
+- Every block that sends the user back then says why, every time. Except **Leave now**: the user chose to go, so it only goes back.
 
 ### 2a. Setting
 Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database version 14), with a toggle in `SettingsScreen.kt` ("Let me finish the current reel"). [Issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) mentions a 13 to 14 migration; it took 14 to 15.
@@ -144,7 +144,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 ### 2c. Prompts
 `BlockCardOverlayManager.kt` draws both. The new strings are English only.
 - "Time's up." with **Leave now** and **After this reel**, shown on arming.
-- After Back, the reason with **OK** (`BlockedMessage.kt`): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
+- After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; Instagram and Facebook reels show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
 
 ### 2d. Reel-count limit (deferred)
 - New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
@@ -152,7 +152,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 
-Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits; the blocked message appears and **OK** closes it, also each time reels are opened again; a pause clears the pop-up; turning the setting off blocks at once. YouTube Shorts blocks at once and shows the message.
+Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits with nothing shown after; opening reels again shows the wheel; a pause clears the pop-up; turning the setting off blocks at once. YouTube Shorts blocks at once and shows the message.
 
 ---
 
@@ -160,26 +160,72 @@ Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time
 
 **Goal:** something more rewarding than the next reel. Breaks the "doomscroll mind" rather than just closing the app.
 
-### 3a. Interrupt screen
-- New `InterruptActivity` (Compose) in `app/`, launched from the service with `FLAG_ACTIVITY_NEW_TASK` when a kick-out fires (instead of, or right after, Back). The service already starts activities in `bringAppToForeground()`.
-- Screen: a spin wheel of alternatives. Tap to spin; it lands on one.
-- Buttons:
-  - **Do it**: closes to the home screen and logs the choice.
-  - **Spin again**: limit to 1 or 2 re-spins.
-  - **5 more reels**: costs something, like a 15 s countdown before it unlocks, and only twice a day.
+### Decisions (owner approved)
 
-### 3b. Alternatives list
-- Defaults, for example: 10 pushups, drink water, step outside for 5 min, text a friend, 5 min of piano or drawing.
-- User-editable in Settings (add, remove, toggle).
-- Store in a new `alternatives` table (`id`, `label`, `enabled`).
+- The wheel shows for Instagram and Facebook reels. Stories and other apps keep the blocked message.
+- It shows when the user tries to keep going: swiping after **After this reel**, or opening reels once time is out. Also when time runs out and there is no reel to finish. Not after **Leave now**.
+- It replaces the blocked message there, with the reason at the top.
+- There is no option to keep watching: no extra reels, no snooze.
+- Spin again is allowed twice.
+- Interrupters are short, generic and need little effort. Prefer ones with research behind them. The user can add their own.
+- "Go to sleep" joins the wheel from 10 pm to 5 am, and "Actually get outta bed" from 5 am to 9 am.
+- "Finish your shit" is in the wheel only in the daytime (5 am to 10 pm), with an **I'm not shitting** button that spins again without using one of the two re-spins. It doesn't come back on that screen.
+- Different days can have different lists (round 2).
 
-### 3c. Outcome log
-- New table `interrupt_events` (`timestamp`, `alternative`, `outcome`: did_it / snoozed / dismissed).
-- Home screen stat: "Picked an alternative 7 of 10 times this week."
+### Rounds
 
-### 3d. Optional: dimmer
-- As you near the limit (last 20%), fade in a dark overlay over the player.
-- The `nikhilmaity00/Scrolless` fork has a "progressive screen dimmer overlay for Instagram" worth reading first.
+1. **Wheel with a built-in list.** No database change.
+2. **Your own list.** Add, remove and toggle in Settings. Each item has the days it shows on. New `alternatives` table (`id`, `label`, `enabled`, `days`), database version 16 ([issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) takes 15).
+3. **Outcome log.** New `interrupt_events` table (`timestamp`, `alternative`, `outcome`: did_it / dismissed). Home screen stat: "Picked an alternative 7 of 10 times this week."
+4. **Dimmer (later, optional).** Fade in a dark overlay in the last 20% before the limit. The `nikhilmaity00/Scrolless` fork is worth reading first.
+
+### Round 1 screen
+
+- `InterruptActivity` (Compose) in `app/`, started from the service with `FLAG_ACTIVITY_NEW_TASK` after Back, in its own task and left out of Recents.
+- The reason from `BlockedMessage.kt`, the wheel, and a line saying what it is for. Nothing spins until the user taps.
+- Before the first spin: **Spin** or **Leave**.
+- After it lands: a yes button, **Spin again** (twice at most) and **Leave**. The yes button's words are picked at random from `interrupt_affirmations` ("I'm on it", "Bet" and so on).
+- The yes button, **Leave** and the back gesture all go to the home screen, never back to the app.
+- A screen never lands on the same interrupter twice.
+
+### Built-in interrupters
+
+| Interrupter | Backed by |
+|---|---|
+| Go for a short walk | Physical activity, exercise |
+| Get up and move for a minute | Physical activity, exercise |
+| Look at something green | Green roof study |
+| Take a few slow breaths | Breathing trial |
+| Put your phone down for 5 minutes | Short breaks |
+| Go to sleep (10 pm to 5 am) | Bedtime phone trial |
+| Actually get outta bed (5 am to 9 am) | None, owner's pick |
+| Drink some water | None found, owner's pick |
+| Finish your shit (5 am to 10 pm) | None, for fun |
+
+### Research behind the list
+
+Taken from search summaries, not full papers. Nothing found tests a spin wheel, or compares which activity best gets people off an app.
+
+| Finding | Source | Limit |
+|---|---|---|
+| A pause with a way to back out cut app use. The option to back out mattered most, a delay helped, and a message alone did not. | [one sec study](https://www.pnas.org/doi/full/10.1073/pnas.2213114120) | The app's maker co-authored it |
+| More physical activity lowered daily smartphone use. | [Lifestyle intervention experiment](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9909154/) | A program over days, not a single prompt |
+| Short exercise lowers cravings for a while. | [Meta-analysis](https://pubmed.ncbi.nlm.nih.gov/22861822/) | Smoking, not phones |
+| Short breaks slightly raise energy and lower fatigue. | [Micro-break meta-analysis](https://pubmed.ncbi.nlm.nih.gov/36044424/) | Not about phones |
+| A 40 second view of greenery helped attention. | [Green roof study](https://www.ltl.org.uk/wp-content/uploads/2019/02/40-second-green-roof-views-sustain-attention.pdf) | Pictures, not about phones |
+| 5 minutes a day of long-exhale breathing improved mood over a month. | [Breathing trial](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947) | A few breaths is untested |
+| Avoiding the phone for 30 minutes before bed improved sleep and mood. | [Bedtime phone trial](https://pmc.ncbi.nlm.nih.gov/articles/PMC7010281/) | A pilot with 38 poor sleepers |
+
+### How round 1 is built
+
+All in `app/.../interrupt/`:
+
+- `Interrupter.kt`: the built-in list and the hours each item is offered.
+- `InterrupterWheel.kt`: spins, re-spins and the free toilet re-spin. Plain Kotlin. The hour is read when the screen opens.
+- `ShowsInterrupter.kt`: which blocks get the wheel.
+- `InterruptActivity.kt` and `InterruptScreen.kt`: the screen. Slices show an emoji; the words appear below once it lands. Leaving the screen any way closes it. New strings are English only.
+
+Check on a phone, on both Instagram and Facebook: the wheel stays up after Back (Back must not close it); the reason is right; two re-spins only; **I'm not shitting** doesn't use one; every button and the back gesture go home; reopening reels is blocked and shows a new wheel; **Leave now** leaves the reels with no wheel; YouTube Shorts still shows the message.
 
 ---
 

@@ -40,6 +40,8 @@ import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.debug.DebugOverlayConfig
+import com.scrolless.app.interrupt.InterruptActivity
+import com.scrolless.app.interrupt.showsInterrupter
 import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
@@ -726,7 +728,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 BlockCardOverlayManager.Button(R.string.kick_out_prompt_leave_now) {
                     cancelKickOut()
                     stopPeriodicCheck()
-                    serviceScope.launch { enforceBlocking(session) }
+                    serviceScope.launch { enforceBlocking(session, userChoseToLeave = true) }
                 },
                 BlockCardOverlayManager.Button(R.string.kick_out_prompt_after_reel),
             )
@@ -747,12 +749,16 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     }
 
     /** Enforces the active blocking policy by attaching a cover overlay or performing Back navigation. */
-    private suspend fun enforceBlocking(session: ContentSession) {
+    private suspend fun enforceBlocking(session: ContentSession, userChoseToLeave: Boolean = false) {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
             is ContentBlockAction.PerformGlobalAction -> {
                 performGlobalAction(action.action)
-                showBlockedNotice(session)
+                when {
+                    userChoseToLeave -> recheckAfterLeaving(session)
+                    showsInterrupter(session.app.app, session.content.isStories) -> showInterrupter(session)
+                    else -> showBlockedNotice(session)
+                }
             }
 
             ContentBlockAction.CoverVideoRegion -> {
@@ -779,11 +785,33 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** If Back didn't leave the video, checks again rather than leaving it unblocked. */
+    private fun recheckAfterLeaving(session: ContentSession) {
+        mainHandler.postDelayed(
+            {
+                if (contentSession === session) {
+                    refreshDetectedContent()
+                    reconsiderVisibleContent()
+                }
+            },
+            LEFT_RECHECK_DELAY_MS,
+        )
+    }
+
+    private suspend fun blockReason(session: ContentSession): String =
+        blockedMessage(this, loadTimerConfig(), session.startedAtMillis, System.currentTimeMillis())
+
+    /** Offers something else to do, with the reason for the block above it. */
+    private suspend fun showInterrupter(session: ContentSession) {
+        val reason = blockReason(session)
+        blockedNotice.hide()
+        startActivity(InterruptActivity.intent(this, reason))
+    }
+
     /** Says why the user was just sent back. Covered apps already say so on their cover. */
     private suspend fun showBlockedNotice(session: ContentSession) {
-        val message = blockedMessage(this, loadTimerConfig(), session.startedAtMillis, System.currentTimeMillis())
         blockedNotice.show(
-            message,
+            blockReason(session),
             BlockCardOverlayManager.Button(R.string.blocked_message_ok) {
                 // If Back didn't leave the video, check again rather than leaving it unblocked.
                 refreshDetectedContent()
@@ -901,6 +929,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private companion object {
         /** Default event debounce timeout in ms (matches android:notificationTimeout in accessibility_service_config.xml). */
         const val DEFAULT_NOTIFICATION_TIMEOUT_MS = 250L
+
+        const val LEFT_RECHECK_DELAY_MS = 1_000L
 
         /** How long after connecting the service will bring the app back if it was waiting. */
         val WAITING_FOR_ACCESSIBILITY_WINDOW = 5.seconds

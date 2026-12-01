@@ -29,4 +29,25 @@
     <string name="blocked_message_interval" tools:ignore="MissingTranslation">Time\'s up for now. Resets in %1$s.</string>
     <string name="blocked_message_default" tools:ignore="MissingTranslation">Reels are blocked.</string>
     <string name="blocked_message_ok" tools:ignore="MissingTranslation">OK</string>
+    <string name="interrupter_walk" tools:ignore="MissingTranslation">Go for a short walk</string>
+    <string name="interrupter_move" tools:ignore="MissingTranslation">Get up and move for a minute</string>
+    <string name="interrupter_look_at_green" tools:ignore="MissingTranslation">Look at something green</string>
+    <string name="interrupter_breathe" tools:ignore="MissingTranslation">Take a few slow breaths</string>
+    <string name="interrupter_phone_down" tools:ignore="MissingTranslation">Put your phone down for 5 minutes</string>
+    <string name="interrupter_drink_water" tools:ignore="MissingTranslation">Drink some water</string>
+    <string name="interrupter_get_out_of_bed" tools:ignore="MissingTranslation">Actually get outta bed</string>
+    <string name="interrupter_finish_your_shit" tools:ignore="MissingTranslation">Finish your shit</string>
+    <string name="interrupter_go_to_sleep" tools:ignore="MissingTranslation">Go to sleep</string>
+    <string name="interrupt_explanation" tools:ignore="MissingTranslation">Spin instead of doomscrolling.</string>
+    <string name="interrupt_spin" tools:ignore="MissingTranslation">Spin</string>
+    <string name="interrupt_spin_again" tools:ignore="MissingTranslation,PluralsCandidate">Spin again (%1$d left)</string>
+    <string name="interrupt_not_shitting" tools:ignore="MissingTranslation">I\'m not shitting</string>
+    <string name="interrupt_leave" tools:ignore="MissingTranslation">Leave</string>
+    <string-array name="interrupt_affirmations" tools:ignore="MissingTranslation">
+        <item>I\'m on it</item>
+        <item>Bet</item>
+        <item>Will do</item>
+        <item>Say less</item>
+        <item>You got it</item>
+    </string-array>
 </resources>
