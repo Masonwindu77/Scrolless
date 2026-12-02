@@ -20,11 +20,13 @@ import com.scrolless.app.core.model.BlockableApp
 
 /**
  * Holds a kick-out until the next swipe. When time runs out mid-reel the user finishes it: the block
- * happens when they leave that reel, in either direction.
+ * happens when they leave that reel, in either direction. If no swipe is recognised within
+ * [MAX_WAIT_MILLIS], the wait is over so the limit still applies.
  */
 internal class KickOutGate {
 
     private var armedApp: BlockableApp? = null
+    private var armedAtMillis = 0L
 
     val isArmed: Boolean get() = armedApp != null
 
@@ -32,11 +34,14 @@ internal class KickOutGate {
      * Call when time runs out while viewing. Returns false if this viewing can't wait and must be
      * blocked now.
      */
-    fun arm(app: BlockableApp, isStories: Boolean, enabled: Boolean): Boolean {
+    fun arm(app: BlockableApp, isStories: Boolean, enabled: Boolean, nowMillis: Long): Boolean {
         if (!enabled || isStories || app !in APPS_WITH_SWIPE_SIGNAL) return false
         armedApp = app
+        armedAtMillis = nowMillis
         return true
     }
+
+    fun hasWaitedTooLong(nowMillis: Long): Boolean = isArmed && nowMillis - armedAtMillis >= MAX_WAIT_MILLIS
 
     /** Returns true if this swipe away from the current reel should be blocked. */
     fun onSwipe(app: BlockableApp): Boolean {
@@ -49,8 +54,10 @@ internal class KickOutGate {
         armedApp = null
     }
 
-    private companion object {
+    internal companion object {
+        const val MAX_WAIT_MILLIS = 60_000L
+
         /** The apps [ReelBoundaryDetector] can count. */
-        val APPS_WITH_SWIPE_SIGNAL = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK)
+        private val APPS_WITH_SWIPE_SIGNAL = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK)
     }
 }
