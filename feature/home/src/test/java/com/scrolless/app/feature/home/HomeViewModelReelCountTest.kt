@@ -17,6 +17,7 @@
 package com.scrolless.app.feature.home
 
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.DailyReelCount
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -65,6 +67,13 @@ class HomeViewModelReelCountTest {
     private val reelCountStore = mockk<ReelCountStore> {
         every { observeDay(today) } returns flowOf(mapOf(BlockableApp.REELS to 3))
         every { observeDay(yesterday) } returns flowOf(mapOf(BlockableApp.REELS to 12, BlockableApp.FACEBOOK to 4))
+        every { observeRange(LocalDate.EPOCH, today) } returns flowOf(
+            listOf(
+                DailyReelCount(today, BlockableApp.REELS, 3),
+                DailyReelCount(yesterday, BlockableApp.REELS, 12),
+                DailyReelCount(yesterday, BlockableApp.FACEBOOK, 4),
+            ),
+        )
     }
 
     // Its own scheduler is never advanced, so the view model's wait for midnight stays asleep.
@@ -81,6 +90,17 @@ class HomeViewModelReelCountTest {
         awaitReelCount(viewModel, date = today, count = 3)
         viewModel.onUsageAnalyticsDateSelected(yesterday)
         awaitReelCount(viewModel, date = yesterday, count = 16)
+    }
+
+    @Test
+    fun `weekday reel averages start at the first day with reels`() = runBlocking {
+        val viewModel = HomeViewModel(userSettingsStore, blockingConfigRepository, sessionSegmentStore, reelCountStore)
+
+        // Only yesterday and today have reels, so only their weekdays get an average
+        val averages = withTimeout(5_000) {
+            viewModel.uiState.first { it.usageAnalytics.weekdayReelAverages.isNotEmpty() }.usageAnalytics.weekdayReelAverages
+        }
+        assertEquals(mapOf(yesterday.dayOfWeek to 16.0, today.dayOfWeek to 3.0), averages)
     }
 
     private suspend fun awaitReelCount(viewModel: HomeViewModel, date: LocalDate, count: Int) {

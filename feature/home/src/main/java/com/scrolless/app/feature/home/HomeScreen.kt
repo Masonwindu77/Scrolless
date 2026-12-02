@@ -714,6 +714,7 @@ private fun HomeContent(
                     Spacer(modifier = Modifier.height(24.dp))
                     WeekdayAverageSection(
                         weekdayAverages = analytics.weekdayAverages,
+                        weekdayReelAverages = analytics.weekdayReelAverages,
                         selectedPeriod = uiState.averagePeriod,
                         onPeriodSelected = { onAveragePeriodSelected(it) },
                     )
