@@ -128,4 +128,48 @@ class WheelItemsTest {
 
         assertEquals(MAX_ON_WHEEL, offeredItems(noon, MONDAY, alternatives).size)
     }
+
+    private fun sleepShare(hour: Int): Double {
+        val items = offeredItems(hour, MONDAY, emptyList())
+        val weights = sliceWeights(items, hour)
+        return weights[items.indexOf(WheelItem.BuiltIn(GO_TO_SLEEP))] / weights.sum()
+    }
+
+    @Test
+    fun `every slice is the same size when there is no sleep slice`() {
+        val items = offeredItems(noon, MONDAY, emptyList())
+
+        assertEquals(List(items.size) { 1.0 }, sliceWeights(items, noon))
+    }
+
+    @Test
+    fun `the sleep slice starts the night the same size as the rest`() {
+        assertEquals(1.0 / offeredItems(22, MONDAY, emptyList()).size, sleepShare(22), 1e-9)
+    }
+
+    @Test
+    fun `the sleep slice is half the wheel by the last hour of the night`() {
+        assertEquals(0.5, sleepShare(4), 1e-9)
+    }
+
+    @Test
+    fun `the sleep slice grows every hour from 10 pm to 5 am`() {
+        val shares = listOf(22, 23, 0, 1, 2, 3, 4).map(::sleepShare)
+
+        assertEquals(shares.sorted(), shares)
+        assertEquals(shares.size, shares.toSet().size)
+    }
+
+    @Test
+    fun `the other slices stay equal to each other while the sleep slice grows`() {
+        val items = offeredItems(2, MONDAY, emptyList())
+        val others = sliceWeights(items, 2).filterIndexed { index, _ -> items[index] != WheelItem.BuiltIn(GO_TO_SLEEP) }
+
+        assertEquals(List(others.size) { 1.0 }, others)
+    }
+
+    @Test
+    fun `a wheel of only the sleep slice stays whole`() {
+        assertEquals(listOf(1.0), sliceWeights(listOf(WheelItem.BuiltIn(GO_TO_SLEEP)), 3))
+    }
 }

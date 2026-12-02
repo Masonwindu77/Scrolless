@@ -32,9 +32,13 @@ import java.time.LocalDateTime
 internal class InterruptViewModel : ViewModel() {
     private var wheel: InterrupterWheel? = null
 
-    fun wheelOf(items: List<WheelItem>): InterrupterWheel = wheel ?: InterrupterWheel(items.ifEmpty { builtIns() }).also { wheel = it }
+    fun wheelOf(items: List<WheelItem>): InterrupterWheel = wheel ?: newWheel(items).also { wheel = it }
 
-    private fun builtIns(): List<WheelItem> = LocalDateTime.now().let { offeredItems(it.hour, it.dayOfWeek, emptyList()) }
+    private fun newWheel(items: List<WheelItem>): InterrupterWheel {
+        val now = LocalDateTime.now()
+        val onWheel = items.ifEmpty { offeredItems(now.hour, now.dayOfWeek, emptyList()) }
+        return InterrupterWheel(onWheel, weights = sliceWeights(onWheel, now.hour))
+    }
 }
 
 /** Shown after a block: a wheel of things to do instead. Every way out leads to the home screen. */

@@ -50,4 +50,20 @@ internal fun wantedItems(hourOfDay: Int, day: DayOfWeek, alternatives: List<Alte
 
 private fun offeredBuiltIns(hourOfDay: Int) = Interrupter.entries.filter { it.isOfferedAt(hourOfDay) }.map(WheelItem::BuiltIn)
 
+/**
+ * How wide each of [items]'s slices is, in the same order, and so how likely it is to be landed on. Every slice is the same size
+ * except "Go to sleep", which starts the night as big as the rest and grows each hour to half the wheel in the last hour before 5 am.
+ */
+internal fun sliceWeights(items: List<WheelItem>, hourOfDay: Int): List<Double> {
+    val sleep = WheelItem.BuiltIn(Interrupter.GO_TO_SLEEP)
+    val hoursIntoNight = (hourOfDay + 2) % 24
+    if (sleep !in items || items.size == 1 || hoursIntoNight > LAST_HOUR_OF_NIGHT) return items.map { 1.0 }
+    val equalShare = 1.0 / items.size
+    val share = equalShare + (HALF - equalShare) * hoursIntoNight / LAST_HOUR_OF_NIGHT
+    return items.map { if (it == sleep) share * (items.size - 1) / (1 - share) else 1.0 }
+}
+
+private const val HALF = 0.5
+private const val LAST_HOUR_OF_NIGHT = 6
+
 private fun Alternative.isOn(day: DayOfWeek) = enabled && day in days
