@@ -34,9 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.feature.home.R
 
-/** The selected day's reel count: the label on the left, the count on the right. */
 @Composable
-fun ReelCountCard(count: Int, modifier: Modifier = Modifier) {
+fun ReelCountCard(count: Int, modifier: Modifier = Modifier, limit: Int = 0) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -56,7 +55,7 @@ fun ReelCountCard(count: Int, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = count.toString(),
+                text = if (limit > 0) stringResource(R.string.reel_count_of_limit, count, limit) else count.toString(),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -69,5 +68,13 @@ fun ReelCountCard(count: Int, modifier: Modifier = Modifier) {
 private fun PreviewReelCountCard() {
     ScrollessTheme {
         ReelCountCard(count = 42)
+    }
+}
+
+@Preview
+@Composable
+private fun PreviewReelCountCardWithLimit() {
+    ScrollessTheme {
+        ReelCountCard(count = 42, limit = 50)
     }
 }

@@ -650,7 +650,7 @@ private fun HomeContent(
                 uiState.intervalUsage.usageMillis >= uiState.settings.intervalAllowanceMillis
 
         BlockOption.ReelLimit ->
-            uiState.settings.reelLimit > 0 && analytics.dayReelCount >= uiState.settings.reelLimit
+            uiState.settings.reelLimit > 0 && uiState.todayReelCount >= uiState.settings.reelLimit
 
         BlockOption.NothingSelected -> false
     }
@@ -708,7 +708,14 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ReelCountCard(count = analytics.dayReelCount)
+                ReelCountCard(
+                    count = analytics.dayReelCount,
+                    limit = if (analytics.selectedDate == analytics.today && uiState.blockOption == BlockOption.ReelLimit) {
+                        uiState.settings.reelLimit
+                    } else {
+                        0
+                    },
+                )
                 Spacer(modifier = Modifier.height(8.dp))
 
                 AnimatedVisibility(
@@ -861,6 +868,8 @@ private fun UsageOverviewHeader(
                 },
                 intervalLengthMillis = if (isTodayPage) uiState.settings.intervalLengthMillis else 0L,
                 intervalUsage = if (isTodayPage) uiState.intervalUsage else IntervalUsage.NOT_STARTED,
+                reelCount = if (isTodayPage) uiState.todayReelCount else 0,
+                reelLimit = if (isTodayPage) uiState.settings.reelLimit else 0,
                 listSessionSegments = if (isTodayPage) uiState.listSessionSegments else pageAnalytics.sessionSegments,
                 onClick = onUsageAnalyticsTodaySelected,
             )
