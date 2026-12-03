@@ -26,6 +26,7 @@
     <string name="kick_out_prompt_leave_now" tools:ignore="MissingTranslation">Leave now</string>
     <string name="kick_out_prompt_after_reel" tools:ignore="MissingTranslation">After this reel</string>
     <string name="blocked_message_daily_limit" tools:ignore="MissingTranslation">You\'ve reached today\'s limit.</string>
+    <string name="blocked_message_reel_limit" tools:ignore="MissingTranslation">You\'ve reached today\'s reel limit.</string>
     <string name="blocked_message_interval" tools:ignore="MissingTranslation">Time\'s up for now. Resets in %1$s.</string>
     <string name="blocked_message_default" tools:ignore="MissingTranslation">Reels are blocked.</string>
     <string name="blocked_message_ok" tools:ignore="MissingTranslation">OK</string>

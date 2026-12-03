@@ -37,7 +37,7 @@ class AlternativesMigrationTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private fun openDatabase() = Room.databaseBuilder(context, ScrollessDatabase::class.java, "alternatives-migration.db")
-        .addMigrations(ScrollessDatabase.MIGRATION_15_16)
+        .addMigrations(ScrollessDatabase.MIGRATION_15_16, ScrollessDatabase.MIGRATION_16_17)
         .allowMainThreadQueries()
         .build()
 
@@ -47,6 +47,7 @@ class AlternativesMigrationTest {
         openDatabase().apply {
             val db = openHelper.writableDatabase
             db.execSQL("DROP TABLE alternatives")
+            db.rebuildUserSettingsWithoutReelLimit()
             db.execSQL("INSERT INTO reel_counts (date, app, count) VALUES ('2026-01-02', 'REELS', 7)")
             db.version = 15
             close()
