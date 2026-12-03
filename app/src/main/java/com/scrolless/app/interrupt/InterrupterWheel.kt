@@ -19,9 +19,16 @@ package com.scrolless.app.interrupt
 import kotlin.random.Random
 
 /** One screen's wheel: a first spin and two more, never landing on the same item twice. */
-internal class InterrupterWheel(val items: List<WheelItem>, private val random: Random = Random.Default) {
+internal class InterrupterWheel(
+    val items: List<WheelItem>,
+    private val random: Random = Random.Default,
+    private val weights: List<Double> = items.map { 1.0 },
+) {
 
-    private val unseen = items.toMutableList()
+    /** How many degrees each slice of [items] takes up, in the same order. */
+    val sweeps: List<Float> = weights.map { (it / weights.sum() * FULL_CIRCLE).toFloat() }
+
+    private val unseen = items.indices.toMutableList()
 
     var landed: WheelItem? = null
         private set
@@ -46,15 +53,26 @@ internal class InterrupterWheel(val items: List<WheelItem>, private val random: 
     /** Swaps out the toilet one without using up a re-spin. */
     fun notShitting(): WheelItem? = if (canSwapToilet) land() else landed
 
+    /** How far round the wheel, in degrees, the middle of [item]'s slice is from the top. */
+    fun centerOf(item: WheelItem): Float {
+        val index = items.indexOf(item)
+        return sweeps.take(index).sum() + sweeps[index] / 2
+    }
+
+    /** A bigger slice is more likely to be landed on. */
     private fun land(): WheelItem {
-        val next = unseen.random(random)
+        var roll = random.nextDouble() * unseen.sumOf { weights[it] }
+        val next = unseen.firstOrNull {
+            roll -= weights[it]
+            roll < 0
+        } ?: unseen.last()
         unseen.remove(next)
-        landed = next
-        return next
+        return items[next].also { landed = it }
     }
 
     private companion object {
         const val RESPINS = 2
+        const val FULL_CIRCLE = 360.0
         val TOILET = WheelItem.BuiltIn(Interrupter.FINISH_YOUR_SHIT)
     }
 }

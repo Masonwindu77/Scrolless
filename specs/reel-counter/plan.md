@@ -12,7 +12,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
-| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is not started. Round 3 not started |
+| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
 
 Everything marked done or built above is merged into `main`. Start new work from `main`.
 
@@ -169,6 +169,7 @@ Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time
 - Spin again is allowed twice.
 - Interrupters are short, generic and need little effort. Prefer ones with research behind them. The user can add their own.
 - "Go to sleep" joins the wheel from 10 pm to 5 am, and "Actually get outta bed" from 5 am to 9 am.
+- The "Go to sleep" slice grows through the night: the same size as the others at 10 pm, one step bigger each hour, half the wheel in the hour before 5 am. The chance of landing on it follows the slice size.
 - "Finish your shit" is in the wheel only in the daytime (5 am to 10 pm), with an **I'm not shitting** button that spins again without using one of the two re-spins. It doesn't come back on that screen.
 - Different days can have different lists (round 2).
 

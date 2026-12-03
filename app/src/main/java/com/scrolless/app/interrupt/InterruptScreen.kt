@@ -101,6 +101,7 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
             Text(reason, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Wheel(
                 items = wheel.items,
+                sweeps = wheel.sweeps,
                 angle = rotation.value,
                 modifier = Modifier
                     .size(280.dp)
@@ -152,7 +153,7 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
 }
 
 /** The rotation that puts [item]'s slice under the pointer at the top. */
-private fun InterrupterWheel.restingAngle(item: WheelItem): Float = -(items.indexOf(item) + 0.5f) * 360f / items.size
+private fun InterrupterWheel.restingAngle(item: WheelItem): Float = -centerOf(item)
 
 @Composable
 private fun WheelItem.text(): String = when (this) {
@@ -161,13 +162,12 @@ private fun WheelItem.text(): String = when (this) {
 }
 
 @Composable
-private fun Wheel(items: List<WheelItem>, angle: Float, modifier: Modifier = Modifier) {
+private fun Wheel(items: List<WheelItem>, sweeps: List<Float>, angle: Float, modifier: Modifier = Modifier) {
     val slices = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer)
     val oddOneOut = MaterialTheme.colorScheme.tertiaryContainer
     val edge = MaterialTheme.colorScheme.outline
     val pointer = MaterialTheme.colorScheme.primary
     val emojiPaint = remember { Paint().apply { textAlign = Paint.Align.CENTER } }
-    val sweep = 360f / items.size
 
     Box(modifier) {
         Canvas(
@@ -177,11 +177,12 @@ private fun Wheel(items: List<WheelItem>, angle: Float, modifier: Modifier = Mod
         ) {
             emojiPaint.textSize = 28.sp.toPx()
             items.forEachIndexed { index, item ->
-                val start = -90f + index * sweep
+                val sweep = sweeps[index]
+                val start = -90f + sweeps.take(index).sum()
                 val clashes = index == items.lastIndex && index % slices.size == 0
                 drawArc(if (clashes) oddOneOut else slices[index % slices.size], start, sweep, useCenter = true)
                 drawArc(edge, start, sweep, useCenter = true, style = Stroke(1.dp.toPx()))
-                rotate((index + 0.5f) * sweep) {
+                rotate(start + 90f + sweep / 2) {
                     drawContext.canvas.nativeCanvas.drawText(item.emoji, center.x, size.height * 0.2f, emojiPaint)
                 }
             }

@@ -136,4 +136,35 @@ class InterrupterWheelTest {
         assertEquals(toilet, wheel.notShitting())
         assertFalse(wheel.canSwapToilet)
     }
+
+    @Test
+    fun `slices are as wide as their weight and fill the circle`() {
+        val items = listOf(WheelItem.Custom("A"), WheelItem.Custom("B"), WheelItem.Custom("C"))
+        val wheel = InterrupterWheel(items, Random(1), weights = listOf(1.0, 2.0, 1.0))
+
+        assertEquals(listOf(90f, 180f, 90f), wheel.sweeps)
+        assertEquals(listOf(45f, 180f, 315f), items.map { wheel.centerOf(it) })
+    }
+
+    @Test
+    fun `the chance of landing follows the slice size`() {
+        val small = WheelItem.Custom("small")
+        val big = WheelItem.Custom("big")
+
+        val bigLandings = (0 until 4000).count { seed ->
+            InterrupterWheel(listOf(small, big), Random(seed), weights = listOf(1.0, 3.0)).spin() === big
+        }
+
+        assertEquals(0.75, bigLandings / 4000.0, 0.03)
+    }
+
+    @Test
+    fun `a bigger slice still never lands twice on a screen`() {
+        repeat(200) { seed ->
+            val items = List(4) { WheelItem.Custom("item $it") }
+            val wheel = InterrupterWheel(items, Random(seed), weights = listOf(1.0, 1.0, 1.0, 5.0))
+
+            assertEquals(3, List(3) { wheel.spin() }.toSet().size)
+        }
+    }
 }
