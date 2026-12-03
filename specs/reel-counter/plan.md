@@ -68,9 +68,9 @@ A temporary debug logger found these signals. It has been removed. The service h
 |---|---|
 | Instagram Reels | `fromIndex` on `com.instagram.android:id/clips_viewer_view_pager` |
 | Facebook Reels | `fromIndex` on the reels `RecyclerView`. No meaningful view ID |
-| YouTube Shorts | None found, [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2) |
-| Snapchat Spotlight | None found, [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2) |
-| TikTok | Not probed, [issue #1](https://github.com/Masonwindu77/Scrolless/issues/1) |
+| YouTube Shorts | `collectionItemInfo.rowIndex` on the on-screen `com.google.android.youtube:id/reel_player_page_container`. Not in scroll events, so it is read from the screen. Not counted yet, [issue #38](https://github.com/Masonwindu77/Scrolless/issues/38) |
+| Snapchat Spotlight | A content change flagged `CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION` from a full-screen `FrameLayout` with no view ID. Once per swipe at a normal pace; fast swiping still needs checking. No position, so swiping back looks new. Not counted yet, [issue #39](https://github.com/Masonwindu77/Scrolless/issues/39) |
+| TikTok | `scrollY` divided by pager height on `com.zhiliaoapp.musically:id/viewpager`. `fromIndex` is always -1. Not counted yet, [issue #37](https://github.com/Masonwindu77/Scrolless/issues/37) |
 | Lite apps | Not probed |
 
 To probe another app, restore the logger and follow [phase-0-plan.md](phase-0-plan.md). Don't assume one app behaves like another.
@@ -121,7 +121,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 
 ### Decisions (owner approved)
 
-- Only `BlockableApp.REELS` and `BlockableApp.FACEBOOK` get the grace period, because only they have a swipe signal. Stories, Lite apps and the other apps block at once, as before. A grace period for them is deferred until they have a signal ([issue #1](https://github.com/Masonwindu77/Scrolless/issues/1), [issue #2](https://github.com/Masonwindu77/Scrolless/issues/2)).
+- Only `BlockableApp.REELS` and `BlockableApp.FACEBOOK` get the grace period, because only they have a swipe signal. Stories, Lite apps and the other apps block at once, as before. A grace period for them is deferred until their reels are counted ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37), [issue #38](https://github.com/Masonwindu77/Scrolless/issues/38), [issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)).
 - Any swipe away from the current reel triggers the kick-out, backwards or forwards. There is no time limit: a reel left looping stays until the user swipes.
 - The swipe that gets you kicked out is not counted.
 - Leaving the reel while armed ends the grace period. Coming back blocks at once.
@@ -150,7 +150,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
 - "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
 - One total across Instagram and Facebook, read from `reel_counts` for today's date.
-- Apps that aren't counted (YouTube Shorts, TikTok, Snapchat, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33), after the probes in issues #1 and #2.
+- Apps that aren't counted (YouTube Shorts, TikTok, Snapchat, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33), after the counters in issues #37, #38 and #39.
 - The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
