@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, not yet checked on a phone |
-| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
+| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built, not yet checked on a phone |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
 
 Everything marked done or built above is merged into `main`. Start new work from `main`.
@@ -114,14 +114,14 @@ Instagram is filtered by view ID only, not by height. Facebook needs all of: its
 - **Privacy lock:** the manifest removes the INTERNET permission.
 - The new strings are English only.
 
-Check after changing any of this: 20 swiped reels show as 20 (±1) on both Instagram and Facebook, including opening and closing comments, the count survives a reboot, watching Stories adds nothing, and usage history survives a database upgrade.
+Check after changing any of this: 20 swiped reels show as 20 (±1) on each counted app, including opening and closing comments, the count survives a reboot, watching Stories adds nothing, and usage history survives a database upgrade.
 
 ### Known limits
 
 - Comments left open longer than 60 s start a new count.
 - Positions can restart at 0. A restart inside the 60 s window counts low.
 - A swipe may send no position, so counts can read slightly low.
-- A half swipe on TikTok's first video can add 1.
+- A half swipe on TikTok's first video can add 1, and kicks the user out if time has run out.
 - YouTube Shorts starts at 0 on a new visit, so returning within 60 s counts low. A jump ahead within a visit counts everything between.
 - Spotlight relies on a view with no ID, so an app update could break it. Fast swiping may count twice; not yet checked.
 - A swipe onto a TikTok LIVE may be missed, [issue #40](https://github.com/Masonwindu77/Scrolless/issues/40).
@@ -134,7 +134,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 
 ### Decisions (owner approved)
 
-- Only `BlockableApp.REELS` and `BlockableApp.FACEBOOK` get the grace period, because only they have a swipe signal. Stories, Lite apps and the other apps block at once, as before. A grace period for them is deferred until their reels are counted ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37), [issue #38](https://github.com/Masonwindu77/Scrolless/issues/38), [issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)).
+- Every counted app gets the grace period (see Phase 1 scope), because it has a swipe signal. Stories, Lite apps and uncounted packages block at once.
 - Any swipe away from the current reel triggers the kick-out, backwards or forwards. There is no time limit: a reel left looping stays until the user swipes.
 - The swipe that gets you kicked out is not counted.
 - Leaving the reel while armed ends the grace period. Coming back blocks at once.
@@ -150,25 +150,26 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - `KickOutGate.kt`, plain Kotlin, decides whether a viewing can wait.
 - The service arms it in `blockNowOrAtNextReel`, called only from the periodic check (`videoCheckRunnable`). `reconsiderVisibleContent` and the entry check block at once: they run when the next video is already on screen (for example after swiping away from a video sent by DM).
 - While armed, stop asking `BlockingManager`. Repeated checks in Block All mode trip its loop guard, which answers `Continue`.
-- `ReelBoundaryDetector.reelLeftBy` reports the swipe. Facebook's first position in a visit, resumed or not, counts as one.
-- Facebook swipes are only seen in a nearly full screen pager, so in split screen or a small window it blocks at once.
+- The swipe is reported by `ReelBoundaryDetector.reelLeftBy` (Instagram, Facebook, TikTok), `leavesPosition` (YouTube Shorts) or `onContentSwap` (Spotlight). The first position scrolled to in a Facebook or TikTok visit, resumed or not, counts as one.
+- Facebook and Spotlight swipes are only seen in a nearly full screen view, so in split screen or a small window they block at once.
 - Clear on exit, pause, or a settings change that makes content allowed again.
 
 ### 2c. Prompts
 `BlockCardOverlayManager.kt` draws both. The new strings are English only.
 - "Time's up." with **Leave now** and **After this reel**, shown on arming.
-- After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; Instagram and Facebook reels show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
+- After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; counted apps that send the user back show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
 
 ### 2d. Reel-count limit ([issue #16](https://github.com/Masonwindu77/Scrolless/issues/16))
 - `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
 - "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
 - One total across every counted app, read from `reel_counts` for today's date. A newly counted app joins it (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
 - Apps that aren't counted (other TikTok and YouTube packages, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33).
+- Stories shown through the Stories setting follow the total in counted apps, Snapchat included, though they never add to it.
 - The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 
-Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits with nothing shown after; opening reels again shows the wheel; a pause clears the pop-up; turning the setting off blocks at once. YouTube Shorts blocks at once and shows the message.
+Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits with nothing shown after; opening reels again shows the wheel; a pause clears the pop-up; turning the setting off blocks at once. Repeat on YouTube Shorts and Spotlight. On TikTok, the swipe covers the video. Opening comments on Spotlight must not kick out.
 
 ---
 
@@ -178,7 +179,7 @@ Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time
 
 ### Decisions (owner approved)
 
-- The wheel shows for Instagram and Facebook reels. Stories and other apps keep the blocked message.
+- The wheel shows for Instagram reels, Facebook reels, YouTube Shorts and Spotlight. Stories and uncounted apps keep the blocked message, and TikTok keeps its cover.
 - It shows when the user tries to keep going: swiping after **After this reel**, or opening reels once time is out. Also when time runs out and there is no reel to finish. Not after **Leave now**.
 - It replaces the blocked message there, with the reason at the top.
 - There is no option to keep watching: no extra reels, no snooze.
@@ -242,7 +243,7 @@ All in `app/.../interrupt/`:
 - `ShowsInterrupter.kt`: which blocks get the wheel.
 - `InterruptActivity.kt` and `InterruptScreen.kt`: the screen. Slices show an emoji; the words appear below once it lands. Leaving the screen any way closes it. New strings are English only.
 
-Check on a phone, on both Instagram and Facebook: the wheel stays up after Back (Back must not close it); the reason is right; two re-spins only; **I'm not shitting** doesn't use one; every button and the back gesture go home; reopening reels is blocked and shows a new wheel; **Leave now** leaves the reels with no wheel; YouTube Shorts still shows the message.
+Check on a phone, on Instagram, Facebook, YouTube Shorts and Spotlight: the wheel stays up after Back (Back must not close it); the reason is right; two re-spins only; **I'm not shitting** doesn't use one; every button and the back gesture go home; reopening reels is blocked and shows a new wheel; **Leave now** leaves the reels with no wheel; Stories still show the message.
 
 ---
 

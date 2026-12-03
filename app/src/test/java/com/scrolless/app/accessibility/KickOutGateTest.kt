@@ -25,19 +25,23 @@ class KickOutGateTest {
 
     private val gate = KickOutGate()
 
+    private val countedApps =
+        setOf(BlockableApp.REELS, BlockableApp.FACEBOOK, BlockableApp.TIKTOK, BlockableApp.SHORTS, BlockableApp.SNAPCHAT)
+
     private fun arm(app: BlockableApp = BlockableApp.REELS, isStories: Boolean = false, enabled: Boolean = true, nowMillis: Long = 0L) =
         gate.arm(app, isStories, enabled, nowMillis)
 
     @Test
-    fun `instagram and facebook reels can wait for the next swipe`() {
-        assertTrue(arm(BlockableApp.REELS))
-        gate.clear()
-        assertTrue(arm(BlockableApp.FACEBOOK))
+    fun `counted apps can wait for the next swipe`() {
+        countedApps.forEach {
+            assertTrue(it.name, arm(it))
+            gate.clear()
+        }
     }
 
     @Test
     fun `apps without a swipe signal can't wait`() {
-        val others = BlockableApp.entries - setOf(BlockableApp.REELS, BlockableApp.FACEBOOK)
+        val others = BlockableApp.entries - countedApps
 
         others.forEach { assertFalse(it.name, arm(it)) }
         assertFalse(gate.isArmed)

@@ -101,6 +101,11 @@ internal class ReelBoundaryDetector {
         return (maxOf(from, firstPosition)..position).count(visit.seen::add)
     }
 
+    fun leavesPosition(app: BlockableApp, position: Int): Boolean {
+        val visit = visits[app]?.takeIf { it.active } ?: return false
+        return visit.current?.let { it != position } == true
+    }
+
     fun mayBeContentSwap(packageName: String?, className: String?, descriptionChanged: Boolean): Boolean =
         descriptionChanged && packageName == SNAPCHAT_PACKAGE && className == SNAPCHAT_PLAYER_CLASS
 
@@ -122,7 +127,6 @@ internal class ReelBoundaryDetector {
         val visit = visits.getValue(app)
         val previous = visit.current
         visit.current = position
-        // Facebook reports no position for its opening reel, so its first report is already a swipe.
         val moved = if (previous == null) app != BlockableApp.REELS else previous != position
         return app.takeIf { visit.active && moved }
     }
@@ -136,8 +140,11 @@ internal class ReelBoundaryDetector {
     }
 
     /** False when [app]'s window is too short for its pager to pass the height filter. */
-    fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean =
-        app != BlockableApp.FACEBOOK || windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION
+    fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean = when (app) {
+        BlockableApp.FACEBOOK -> windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION
+        BlockableApp.SNAPCHAT -> windowHeightFraction >= SNAPCHAT_MIN_SCREEN_FRACTION
+        else -> true
+    }
 
     fun onVisitEnded(app: BlockableApp, nowMillis: Long) {
         val visit = visits[app]?.takeIf { it.active } ?: return

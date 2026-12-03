@@ -23,10 +23,10 @@ import org.junit.Test
 
 class ShowsInterrupterTest {
 
-    private val reelApps = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK)
+    private val reelApps = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK, BlockableApp.SHORTS, BlockableApp.SNAPCHAT)
 
     @Test
-    fun `instagram and facebook reels get the wheel`() {
+    fun `counted apps that send the user back get the wheel`() {
         reelApps.forEach { assertTrue(it.name, showsInterrupter(it, isStories = false)) }
     }
 
