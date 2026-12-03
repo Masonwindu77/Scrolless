@@ -20,6 +20,7 @@ import com.scrolless.app.interrupt.Interrupter.DRINK_WATER
 import com.scrolless.app.interrupt.Interrupter.FINISH_YOUR_SHIT
 import com.scrolless.app.interrupt.Interrupter.GET_OUT_OF_BED
 import com.scrolless.app.interrupt.Interrupter.GO_TO_SLEEP
+import java.time.DayOfWeek.MONDAY
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,11 +31,12 @@ class InterrupterWheelTest {
 
     private val noon = 12
 
-    private fun wheel(hourOfDay: Int = noon, seed: Int = 1) = InterrupterWheel(hourOfDay, Random(seed))
+    private fun wheel(hourOfDay: Int = noon, seed: Int = 1) = InterrupterWheel(offeredItems(hourOfDay, MONDAY, emptyList()), Random(seed))
 
-    private fun hoursOffering(interrupter: Interrupter) = (0..23).filter { interrupter in wheel(it).items }
+    private fun hoursOffering(interrupter: Interrupter) = (0..23).filter { WheelItem.BuiltIn(interrupter) in wheel(it).items }
 
-    private fun wheelLandedOn(interrupter: Interrupter) = (0..1000).asSequence().map { wheel(seed = it) }.first { it.spin() == interrupter }
+    private fun wheelLandedOn(interrupter: Interrupter) =
+        (0..1000).asSequence().map { wheel(seed = it) }.first { it.spin() == WheelItem.BuiltIn(interrupter) }
 
     @Test
     fun `go to sleep is offered from 10 pm to 5 am`() {
@@ -96,22 +98,42 @@ class InterrupterWheelTest {
 
         val next = wheel.notShitting()
 
-        assertTrue(next != FINISH_YOUR_SHIT)
+        assertTrue(next != WheelItem.BuiltIn(FINISH_YOUR_SHIT))
         assertEquals(2, wheel.respinsLeft)
     }
 
     @Test
     fun `not shitting still works with no re-spins left`() {
         val wheel = (0..1000).asSequence().map { wheel(seed = it) }
-            .first { wheel -> List(3) { wheel.spin() }.last() == FINISH_YOUR_SHIT }
+            .first { wheel -> List(3) { wheel.spin() }.last() == WheelItem.BuiltIn(FINISH_YOUR_SHIT) }
 
-        assertTrue(wheel.notShitting() != FINISH_YOUR_SHIT)
+        assertTrue(wheel.notShitting() != WheelItem.BuiltIn(FINISH_YOUR_SHIT))
     }
 
     @Test
     fun `not shitting does nothing for another item`() {
         val wheel = wheelLandedOn(DRINK_WATER)
 
-        assertEquals(DRINK_WATER, wheel.notShitting())
+        assertEquals(WheelItem.BuiltIn(DRINK_WATER), wheel.notShitting())
+    }
+
+    @Test
+    fun `a short wheel runs out of new items instead of repeating or crashing`() {
+        val wheel = InterrupterWheel(listOf(WheelItem.Custom("Stretch"), WheelItem.Custom("Tidy up")), Random(1))
+
+        wheel.spin()
+        wheel.spin()
+
+        assertFalse(wheel.canSpin)
+    }
+
+    @Test
+    fun `not shitting does nothing when there is nothing else to land on`() {
+        val toilet = WheelItem.BuiltIn(FINISH_YOUR_SHIT)
+        val wheel = InterrupterWheel(listOf(toilet), Random(1))
+        wheel.spin()
+
+        assertEquals(toilet, wheel.notShitting())
+        assertFalse(wheel.canSwapToilet)
     }
 }

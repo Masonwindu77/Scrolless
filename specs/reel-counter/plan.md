@@ -12,7 +12,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone |
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
-| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Rounds 2 and 3 not started |
+| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is not started. Round 3 not started |
 
 Everything marked done or built above is merged into `main`. Start new work from `main`.
 
@@ -175,7 +175,7 @@ Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time
 ### Rounds
 
 1. **Wheel with a built-in list.** No database change.
-2. **Your own list.** Add, remove and toggle in Settings. Each item has the days it shows on. New `alternatives` table (`id`, `label`, `enabled`, `days`), database version 16 ([issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) takes 15).
+2. **Your own list.** Add, remove and toggle in Settings. Each item has the days it shows on. New `alternatives` table (`id`, `label`, `enabled`, `days`), database version 16 ([issue #3](https://github.com/Masonwindu77/Scrolless/issues/3) takes 15). Owner's answers: days are chosen one by one (one bit per day, Monday first); every built-in can be turned off or limited to some days, and its row is only added when the user first changes it (an extra `builtin` column names it); a custom item shows one generic emoji on the wheel; if nothing is left on for the hour and day, the built-in list comes back so the wheel is never empty. Limits: at most 12 items switched on, at most 20 in the list (built-ins count), and the wheel never has fewer than 3 on any day or hour. Settings refuses a change that breaks one, and the wheel itself tops up with built-ins or cuts off the end as a backstop. The Settings section is called "Spin wheel" (users don't know the word interrupter), is a card that is collapsed until tapped, and shows how many are switched on out of 12 (for example 8/12), and how many are in the list out of 20 when open. Your own items are 3 to 40 characters: the box stops taking text at 40 and shows "Max length reached (40)." under it only once the limit is hit (no running counter, which pushed the box off the Add button), and a longer saved label is cut when shown.
 3. **Outcome log.** New `interrupt_events` table (`timestamp`, `alternative`, `outcome`: did_it / dismissed). Home screen stat: "Picked an alternative 7 of 10 times this week."
 4. **Dimmer (later, optional).** Fade in a dark overlay in the last 20% before the limit. The `nikhilmaity00/Scrolless` fork is worth reading first.
 

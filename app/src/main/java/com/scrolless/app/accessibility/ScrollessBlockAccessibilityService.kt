@@ -35,17 +35,20 @@ import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
+import com.scrolless.app.core.repository.AlternativeStore
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionTracker
 import com.scrolless.app.core.repository.UserSettingsStore
 import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.interrupt.InterruptActivity
+import com.scrolless.app.interrupt.offeredItems
 import com.scrolless.app.interrupt.showsInterrupter
 import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -139,6 +142,10 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     /** Saves how many reels were viewed each day. */
     @Inject
     lateinit var reelCountStore: ReelCountStore
+
+    /** The user's own things to do instead of watching, and their changes to the built-in ones. */
+    @Inject
+    lateinit var alternativeStore: AlternativeStore
 
     /** Decides which scrolls land on a new reel. Outlives sessions so a short gap doesn't recount. */
     private val reelDetector = ReelBoundaryDetector()
@@ -805,7 +812,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private suspend fun showInterrupter(session: ContentSession) {
         val reason = blockReason(session)
         blockedNotice.hide()
-        startActivity(InterruptActivity.intent(this, reason))
+        val now = LocalDateTime.now()
+        val items = offeredItems(now.hour, now.dayOfWeek, alternativeStore.getAll())
+        startActivity(InterruptActivity.intent(this, reason, items))
     }
 
     /** Says why the user was just sent back. Covered apps already say so on their cover. */

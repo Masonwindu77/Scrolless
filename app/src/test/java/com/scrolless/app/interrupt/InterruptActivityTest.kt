@@ -17,6 +17,7 @@
 package com.scrolless.app.interrupt
 
 import android.content.Intent
+import com.scrolless.app.interrupt.Interrupter.WALK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,5 +56,33 @@ class InterruptActivityTest {
         controller.pause().stop()
 
         assertTrue(controller.get().isFinishing)
+    }
+
+    @Test
+    fun `the items the service picked travel with the intent, in order`() {
+        val items = listOf(WheelItem.BuiltIn(WALK), WheelItem.Custom("Stretch"), WheelItem.Custom("Stretch"))
+
+        val read = InterruptActivity.items(InterruptActivity.intent(RuntimeEnvironment.getApplication(), "Blocked", items))
+
+        val names = read.map { (it as? WheelItem.BuiltIn)?.interrupter?.name ?: (it as WheelItem.Custom).label }
+        assertEquals(listOf("WALK", "Stretch", "Stretch"), names)
+        assertTrue(read[1] !== read[2])
+    }
+
+    @Test
+    fun `with no items given the wheel is the built-in list`() {
+        val intent = InterruptActivity.intent(RuntimeEnvironment.getApplication(), "Blocked")
+
+        val wheel = InterruptViewModel().wheelOf(InterruptActivity.items(intent))
+
+        assertTrue(wheel.items.isNotEmpty())
+        assertTrue(wheel.items.all { it is WheelItem.BuiltIn })
+    }
+
+    @Test
+    fun `the wheel stays the same while the screen is open`() {
+        val viewModel = InterruptViewModel()
+
+        assertTrue(viewModel.wheelOf(listOf(WheelItem.Custom("Stretch"))) === viewModel.wheelOf(emptyList()))
     }
 }

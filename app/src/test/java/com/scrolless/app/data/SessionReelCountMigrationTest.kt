@@ -36,7 +36,7 @@ class SessionReelCountMigrationTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private fun openDatabase() = Room.databaseBuilder(context, ScrollessDatabase::class.java, "migration.db")
-        .addMigrations(ScrollessDatabase.MIGRATION_14_15)
+        .addMigrations(ScrollessDatabase.MIGRATION_14_15, ScrollessDatabase.MIGRATION_15_16)
         .allowMainThreadQueries()
         .build()
 

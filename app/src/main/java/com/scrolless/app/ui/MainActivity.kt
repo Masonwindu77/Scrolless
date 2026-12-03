@@ -31,16 +31,22 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.scrolless.app.accessibility.ScrollessBlockAccessibilityService
+import com.scrolless.app.core.repository.AlternativeStore
 import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.designsystem.theme.LocalSharedTransitionScope
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.feature.home.HomeScreen
 import com.scrolless.app.feature.settings.SettingsScreen
+import com.scrolless.app.interrupt.InterrupterSettings
 import com.scrolless.app.util.requestAppReview
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject
+    lateinit var alternativeStore: AlternativeStore
+
     @OptIn(ExperimentalSharedTransitionApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -79,6 +85,7 @@ class MainActivity : ComponentActivity() {
                                 entry<ScrollessRoute.Settings> {
                                     SettingsScreen(
                                         onNavigateBack = appState::navigateBack,
+                                        extraSections = { InterrupterSettings(alternativeStore) },
                                     )
                                 }
                             },

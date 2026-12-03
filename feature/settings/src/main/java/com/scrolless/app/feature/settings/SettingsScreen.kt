@@ -20,6 +20,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +73,12 @@ import com.scrolless.app.designsystem.util.rememberHapticHelper
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier, onNavigateBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    modifier: Modifier = Modifier,
+    onNavigateBack: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    extraSections: @Composable ColumnScope.() -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     SettingsScreenContent(
@@ -84,6 +90,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, onNavigateBack: () -> Unit, vi
         onIncludeStoriesChange = viewModel::onIncludeStoriesChange,
         onFinishCurrentReelChange = viewModel::onFinishCurrentReelChange,
         onNavigateBack = onNavigateBack,
+        extraSections = extraSections,
     )
 }
 
@@ -97,6 +104,7 @@ private fun SettingsScreenContent(
     onIncludeStoriesChange: (Boolean) -> Unit,
     onFinishCurrentReelChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
+    extraSections: @Composable ColumnScope.() -> Unit = {},
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
 
@@ -205,6 +213,8 @@ private fun SettingsScreenContent(
                     onCheckedChange = onTimerOverlayEnabledChange,
                 )
             }
+
+            extraSections()
         }
     }
 }
