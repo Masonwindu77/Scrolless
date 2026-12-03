@@ -31,6 +31,15 @@ internal data class ScrollSignal(
     val sourceHeightPx: Int = 0,
 )
 
+internal data class ContentChangeSignal(
+    val packageName: String?,
+    val className: String?,
+    val viewId: String?,
+    val widthFraction: Float,
+    val heightFraction: Float,
+    val descriptionChanged: Boolean,
+)
+
 internal class ReelBoundaryDetector {
 
     private class Visit {
@@ -91,6 +100,18 @@ internal class ReelBoundaryDetector {
         val from = if (previous != null && previous < position) previous + 1 else position
         return (maxOf(from, firstPosition)..position).count(visit.seen::add)
     }
+
+    fun mayBeContentSwap(packageName: String?, className: String?, descriptionChanged: Boolean): Boolean =
+        descriptionChanged && packageName == SNAPCHAT_PACKAGE && className == SNAPCHAT_PLAYER_CLASS
+
+    fun onContentSwap(signal: ContentChangeSignal): BlockableApp? {
+        val fillsScreen = signal.widthFraction >= SNAPCHAT_MIN_SCREEN_FRACTION && signal.heightFraction >= SNAPCHAT_MIN_SCREEN_FRACTION
+        if (!mayBeContentSwap(signal.packageName, signal.className, signal.descriptionChanged)) return null
+        if (signal.viewId != null || !fillsScreen) return null
+        return BlockableApp.SNAPCHAT.takeIf(::isVisiting)
+    }
+
+    fun isVisiting(app: BlockableApp): Boolean = visits[app]?.active == true
 
     /**
      * Returns the app whose current reel this scroll moved away from, in either direction. Unlike
@@ -164,6 +185,10 @@ internal class ReelBoundaryDetector {
 
         const val YOUTUBE_PACKAGE = "com.google.android.youtube"
 
+        const val SNAPCHAT_PACKAGE = "com.snapchat.android"
+        const val SNAPCHAT_PLAYER_CLASS = "android.widget.FrameLayout"
+        const val SNAPCHAT_MIN_SCREEN_FRACTION = 0.9f
+
         const val TIKTOK_PACKAGE = "com.zhiliaoapp.musically"
         const val TIKTOK_PAGER_CLASS = "androidx.viewpager.widget.ViewPager"
         const val TIKTOK_PAGER_ID = "com.zhiliaoapp.musically:id/viewpager"
@@ -173,6 +198,7 @@ internal class ReelBoundaryDetector {
             BlockableApp.FACEBOOK to FACEBOOK_PACKAGE,
             BlockableApp.TIKTOK to TIKTOK_PACKAGE,
             BlockableApp.SHORTS to YOUTUBE_PACKAGE,
+            BlockableApp.SNAPCHAT to SNAPCHAT_PACKAGE,
         )
     }
 }
