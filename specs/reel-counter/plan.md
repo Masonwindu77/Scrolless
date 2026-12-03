@@ -125,7 +125,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 - Any swipe away from the current reel triggers the kick-out, backwards or forwards. There is no time limit: a reel left looping stays until the user swipes.
 - The swipe that gets you kicked out is not counted.
 - Leaving the reel while armed ends the grace period. Coming back blocks at once.
-- The reel-count limit is deferred.
+- The reel-count limit came later, see 2d.
 - Time spent in the grace period counts as viewing time.
 - Prompts sit in the middle of the screen with large text, dim and block the rest of it, and stay until tapped.
 - Every block that sends the user back then says why, every time. Except **Leave now**: the user chose to go, so it only goes back.
@@ -146,9 +146,12 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - "Time's up." with **Leave now** and **After this reel**, shown on arming.
 - After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; Instagram and Facebook reels show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
 
-### 2d. Reel-count limit (deferred)
-- New `BlockOption.ReelLimit` plus `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/` (follow `DayLimitBlockHandler`).
-- "Block after N reels a day." Hitting N arms the kick-out.
+### 2d. Reel-count limit ([issue #16](https://github.com/Masonwindu77/Scrolless/issues/16))
+- `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
+- "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
+- One total across Instagram and Facebook, read from `reel_counts` for today's date.
+- Apps that aren't counted (YouTube Shorts, TikTok, Snapchat, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33), after the probes in issues #1 and #2.
+- The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 

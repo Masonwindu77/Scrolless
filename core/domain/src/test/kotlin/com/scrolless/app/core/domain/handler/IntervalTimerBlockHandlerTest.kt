@@ -152,6 +152,8 @@ class IntervalTimerBlockHandlerTest : BaseTest() {
 
         override suspend fun configureDailyLimit(limitMillis: Long) = Unit
 
+        override suspend fun configureReelLimit(reels: Int) = Unit
+
         override suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long) = Unit
 
         override suspend fun recordIntervalUsage(sessionStartMillis: Long, sessionEndMillis: Long): IntervalUsage {

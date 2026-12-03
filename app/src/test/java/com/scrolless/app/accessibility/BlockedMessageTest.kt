@@ -49,6 +49,11 @@ class BlockedMessageTest {
     }
 
     @Test
+    fun `reel limit`() {
+        assertEquals("You've reached today's reel limit.", message(BlockingConfig(BlockOption.ReelLimit)))
+    }
+
+    @Test
     fun `block all`() {
         assertEquals("Reels are blocked.", message(BlockingConfig(BlockOption.BlockAll)))
     }

@@ -31,6 +31,8 @@ internal fun blockedMessage(context: Context, config: BlockingConfig?, viewingSt
     when (config?.activeOption) {
         BlockOption.DailyLimit -> context.getString(R.string.blocked_message_daily_limit)
 
+        BlockOption.ReelLimit -> context.getString(R.string.blocked_message_reel_limit)
+
         BlockOption.IntervalTimer -> {
             val length = config.settings.intervalLengthMillis
             val remaining = config.intervalUsage

@@ -40,7 +40,7 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
         ReelCountEntity::class,
         AlternativeEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -362,6 +362,11 @@ abstract class ScrollessDatabase : RoomDatabase() {
                     )
                     """.trimIndent(),
                 )
+            }
+        }
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN reel_limit INTEGER NOT NULL DEFAULT 0")
             }
         }
     }

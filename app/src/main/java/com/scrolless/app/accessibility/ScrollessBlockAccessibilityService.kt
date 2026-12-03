@@ -75,6 +75,7 @@ import timber.log.Timber
  * - [BlockOption.BlockAll]: Immediately blocks all detected content.
  * - [BlockOption.DailyLimit]: Allows usage up to a configured daily time limit.
  * - [BlockOption.IntervalTimer]: Allows usage within scheduled intervals.
+ * - [BlockOption.ReelLimit]: Allows a configured number of Instagram and Facebook reels per day.
  * - [BlockOption.NothingSelected]: No blocking is performed.
  *
  * Depending on the app, blocking is enforced either by:
@@ -213,9 +214,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun isPauseActive(now: Long = System.currentTimeMillis()): Boolean = pauseUntilMillis > now
 
-    /** True if blocking is currently skipped due to an active pause or DM exemption. */
+    private var currentActiveOption: BlockOption = BlockOption.NothingSelected
+
     private val isBlockingSuppressed: Boolean
-        get() = isPauseActive() || contentSession?.blockingSuppressed == true
+        get() = isPauseActive() || contentSession?.blockingSuppressed == true || isOutsideReelLimit()
+
+    private fun isOutsideReelLimit(): Boolean =
+        currentActiveOption == BlockOption.ReelLimit && contentSession?.let { !reelDetector.countsReels(it.app.app) } == true
 
     /** Currently tracked target app in the foreground, or null if unrelated. */
     private var currentForegroundBrainRotApp: ResolvedBlockableApp? = null
@@ -317,6 +322,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 .distinctUntilChanged()
                 .collect { (option, settings) ->
                     Timber.d("Blocking option changed: %s", option)
+                    currentActiveOption = option
                     blockingManager.init(option, settings)
                     reconsiderVisibleContent()
                 }

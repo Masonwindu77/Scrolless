@@ -108,6 +108,8 @@ internal class ReelBoundaryDetector {
         return app.takeIf { visit.active && moved }
     }
 
+    fun countsReels(app: BlockableApp): Boolean = app in visits
+
     /** False when [app]'s window is too short for its pager to pass the height filter. */
     fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean =
         app != BlockableApp.FACEBOOK || windowHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION

@@ -269,6 +269,13 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun onReelLimitChange(reels: Int) {
+        Timber.d("Reel limit changed: %d", reels)
+        viewModelScope.launch {
+            blockingConfigRepository.configureReelLimit(reels)
+        }
+    }
+
     fun onPauseToggle(shouldPause: Boolean) {
         val pauseDuration = uiState.value.pauseDurationMillis.takeIf { it > 0 } ?: (5 * 60 * 1000L)
         val targetTimestamp = if (shouldPause) {
@@ -314,6 +321,7 @@ class HomeViewModel @Inject constructor(
         BlockOption.IntervalTimer -> usageToProgress(usage = intervalUsageMillis, limit = settings.intervalAllowanceMillis)
 
         BlockOption.BlockAll,
+        BlockOption.ReelLimit,
         BlockOption.NothingSelected,
         -> 0
     }

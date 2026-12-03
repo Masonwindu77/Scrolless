@@ -134,6 +134,7 @@ import com.scrolless.app.feature.home.dialogs.AccessibilitySuccessBottomSheetPre
 import com.scrolless.app.feature.home.dialogs.BackgroundSetupBottomSheet
 import com.scrolless.app.feature.home.dialogs.HelpDialog
 import com.scrolless.app.feature.home.dialogs.IntervalTimerDialog
+import com.scrolless.app.feature.home.dialogs.ReelLimitDialog
 import com.scrolless.app.feature.home.dialogs.ServiceNotRunningBottomSheet
 import com.scrolless.app.feature.home.dialogs.TimeLimitDialog
 import java.time.LocalDate
@@ -201,6 +202,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var showTimeLimitDialog by remember { mutableStateOf(false) }
+    var showReelLimitDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var setupSheet by rememberSaveable(stateSaver = SetupSheetSaver) { mutableStateOf(null) }
     var debugBypassAccessibilityCheck by remember { mutableStateOf(false) }
@@ -403,6 +405,16 @@ fun HomeScreen(
                     showAccessibilityExplainerPrompt()
                 }
             },
+            onConfigureReelLimit = {
+                val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
+                if (shouldBypass || context.isAccessibilityServiceEnabled(accessibilityServiceClass)) {
+                    Timber.d("Open ReelLimitDialog (debug bypass: %s)", shouldBypass)
+                    showReelLimitDialog = true
+                } else {
+                    Timber.w("Accessibility service not enabled. Showing explainer (reel limit).")
+                    showAccessibilityExplainerPrompt()
+                }
+            },
             onPauseToggle = { shouldPause ->
 
                 val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
@@ -442,6 +454,21 @@ fun HomeScreen(
                     Timber.i("Setting time limit to %d seconds", selectedSeconds)
                     viewModel.onTimeLimitChange(selectedSeconds * 1000) // Convert to millis
                 }
+            },
+        )
+    }
+
+    if (showReelLimitDialog) {
+        ReelLimitDialog(
+            initialReels = uiState.settings.reelLimit,
+            onConfirm = { reels ->
+                Timber.i("Setting reel limit to %d", reels)
+                showReelLimitDialog = false
+                viewModel.onReelLimitChange(reels)
+            },
+            onDismiss = {
+                Timber.d("ReelLimitDialog dismissed")
+                showReelLimitDialog = false
             },
         )
     }
@@ -577,6 +604,7 @@ private fun HomeContent(
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
     onPauseToggle: (Boolean) -> Unit,
+    onConfigureReelLimit: () -> Unit = {},
     onDebugUsageChanged: (List<SessionSegment>) -> Unit = {},
     onDebugUsageReset: () -> Unit = {},
     onUsageAnalyticsDateSelected: (LocalDate) -> Unit = {},
@@ -620,6 +648,9 @@ private fun HomeContent(
         BlockOption.IntervalTimer ->
             uiState.settings.intervalAllowanceMillis > 0 &&
                 uiState.intervalUsage.usageMillis >= uiState.settings.intervalAllowanceMillis
+
+        BlockOption.ReelLimit ->
+            uiState.settings.reelLimit > 0 && analytics.dayReelCount >= uiState.settings.reelLimit
 
         BlockOption.NothingSelected -> false
     }
@@ -701,6 +732,7 @@ private fun HomeContent(
                         onIntervalTimerClick = onIntervalTimerClick,
                         onIntervalTimerEdit = onIntervalTimerEdit,
                         onPauseToggle = onPauseToggle,
+                        onConfigureReelLimit = onConfigureReelLimit,
                     )
                 }
 

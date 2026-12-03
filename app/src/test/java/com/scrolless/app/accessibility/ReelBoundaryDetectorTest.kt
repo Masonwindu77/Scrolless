@@ -76,6 +76,17 @@ class ReelBoundaryDetectorTest {
     }
 
     @Test
+    fun `only instagram and facebook reels are counted`() {
+        assertTrue(detector.countsReels(BlockableApp.REELS))
+        assertTrue(detector.countsReels(BlockableApp.FACEBOOK))
+        assertFalse(detector.countsReels(BlockableApp.SHORTS))
+        assertFalse(detector.countsReels(BlockableApp.TIKTOK))
+        assertFalse(detector.countsReels(BlockableApp.SNAPCHAT))
+        assertFalse(detector.countsReels(BlockableApp.INSTAGRAM_LITE))
+        assertFalse(detector.countsReels(BlockableApp.FACEBOOK_LITE))
+    }
+
+    @Test
     fun `instagram visit start counts nothing on its own`() {
         assertFalse(detector.onVisitStarted(BlockableApp.REELS, 0L))
     }
