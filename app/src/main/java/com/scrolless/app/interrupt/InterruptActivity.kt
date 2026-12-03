@@ -26,11 +26,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModel
 import com.scrolless.app.designsystem.theme.ScrollessTheme
-import java.util.Calendar
+import java.time.LocalDateTime
 
 /** Keeps one wheel, with its used spins, while the screen is open. */
 internal class InterruptViewModel : ViewModel() {
-    val wheel = InterrupterWheel(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+    private var wheel: InterrupterWheel? = null
+
+    fun wheelOf(items: List<WheelItem>): InterrupterWheel = wheel ?: InterrupterWheel(items.ifEmpty { builtIns() }).also { wheel = it }
+
+    private fun builtIns(): List<WheelItem> = LocalDateTime.now().let { offeredItems(it.hour, it.dayOfWeek, emptyList()) }
 }
 
 /** Shown after a block: a wheel of things to do instead. Every way out leads to the home screen. */
@@ -45,7 +49,7 @@ class InterruptActivity : ComponentActivity() {
         val reason = intent.getStringExtra(EXTRA_REASON).orEmpty()
         setContent {
             ScrollessTheme {
-                InterruptScreen(reason = reason, wheel = viewModel.wheel, onLeave = ::goHome)
+                InterruptScreen(reason = reason, wheel = viewModel.wheelOf(items(intent)), onLeave = ::goHome)
             }
         }
     }
@@ -62,9 +66,24 @@ class InterruptActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_REASON = "reason"
+        private const val EXTRA_BUILT_INS = "built_ins"
+        private const val EXTRA_CUSTOM = "custom"
 
-        fun intent(context: Context, reason: String): Intent = Intent(context, InterruptActivity::class.java)
-            .putExtra(EXTRA_REASON, reason)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        /** [items] are what goes on the wheel. Left empty, the screen picks the built-in list for the time of day. */
+        internal fun intent(context: Context, reason: String, items: List<WheelItem> = emptyList()): Intent =
+            Intent(context, InterruptActivity::class.java)
+                .putExtra(EXTRA_REASON, reason)
+                .putStringArrayListExtra(
+                    EXTRA_BUILT_INS,
+                    ArrayList(items.filterIsInstance<WheelItem.BuiltIn>().map { it.interrupter.name }),
+                )
+                .putStringArrayListExtra(EXTRA_CUSTOM, ArrayList(items.filterIsInstance<WheelItem.Custom>().map { it.label }))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        internal fun items(intent: Intent): List<WheelItem> {
+            val builtIns = intent.getStringArrayListExtra(EXTRA_BUILT_INS).orEmpty().map { WheelItem.BuiltIn(Interrupter.valueOf(it)) }
+            val custom = intent.getStringArrayListExtra(EXTRA_CUSTOM).orEmpty().map { WheelItem.Custom(it) }
+            return builtIns + custom
+        }
     }
 }

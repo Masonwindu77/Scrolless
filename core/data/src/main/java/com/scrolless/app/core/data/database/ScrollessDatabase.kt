@@ -21,9 +21,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.scrolless.app.core.data.database.dao.AlternativeDao
 import com.scrolless.app.core.data.database.dao.ReelCountDao
 import com.scrolless.app.core.data.database.dao.SessionSegmentDao
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
+import com.scrolless.app.core.data.database.model.AlternativeEntity
 import com.scrolless.app.core.data.database.model.ReelCountEntity
 import com.scrolless.app.core.data.database.model.SessionSegmentEntity
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
@@ -36,8 +38,9 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
         UserSettingsEntity::class,
         SessionSegmentEntity::class,
         ReelCountEntity::class,
+        AlternativeEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -47,6 +50,8 @@ abstract class ScrollessDatabase : RoomDatabase() {
     abstract fun sessionSegmentDao(): SessionSegmentDao
 
     abstract fun reelCountDao(): ReelCountDao
+
+    abstract fun alternativeDao(): AlternativeDao
 
     companion object {
         val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -342,6 +347,21 @@ abstract class ScrollessDatabase : RoomDatabase() {
         val MIGRATION_14_15 = object : Migration(14, 15) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE session_segments ADD COLUMN reelCount INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS alternatives (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        builtin TEXT,
+                        label TEXT NOT NULL,
+                        enabled INTEGER NOT NULL,
+                        days INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
             }
         }
     }

@@ -37,14 +37,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.scrolless.app.core.blocking.time.SystemTimeProvider
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.data.database.ScrollessDatabase
+import com.scrolless.app.core.data.database.dao.AlternativeDao
 import com.scrolless.app.core.data.database.dao.ReelCountDao
 import com.scrolless.app.core.data.database.dao.SessionSegmentDao
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
+import com.scrolless.app.core.data.repository.AlternativeStoreImpl
 import com.scrolless.app.core.data.repository.BlockingConfigRepositoryImpl
 import com.scrolless.app.core.data.repository.ReelCountStoreImpl
 import com.scrolless.app.core.data.repository.SessionSegmentStoreImpl
 import com.scrolless.app.core.data.repository.SessionTrackerImpl
 import com.scrolless.app.core.data.repository.UserSettingsStoreImpl
+import com.scrolless.app.core.repository.AlternativeStore
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
@@ -78,6 +81,7 @@ object DataDiModule {
                 ScrollessDatabase.MIGRATION_12_13,
                 ScrollessDatabase.MIGRATION_13_14,
                 ScrollessDatabase.MIGRATION_14_15,
+                ScrollessDatabase.MIGRATION_15_16,
             ).fallbackToDestructiveMigration(true) // Not recommended but for now it shouldn't matter
             .fallbackToDestructiveMigrationOnDowngrade(true).addCallback(
                 object : RoomDatabase.Callback() {
@@ -134,6 +138,14 @@ object DataDiModule {
     @Singleton
     fun provideReelCountStore(timeProvider: TimeProvider, reelCountDao: ReelCountDao): ReelCountStore =
         ReelCountStoreImpl(timeProvider = timeProvider, reelCountDao = reelCountDao)
+
+    @Provides
+    @Singleton
+    fun provideAlternativeDao(database: ScrollessDatabase): AlternativeDao = database.alternativeDao()
+
+    @Provides
+    @Singleton
+    fun provideAlternativeStore(alternativeDao: AlternativeDao): AlternativeStore = AlternativeStoreImpl(alternativeDao = alternativeDao)
 
     @Provides
     @Singleton

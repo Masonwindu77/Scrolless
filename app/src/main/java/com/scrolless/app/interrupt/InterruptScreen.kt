@@ -72,7 +72,7 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
     val rotation = remember { Animatable(wheel.landed?.let(wheel::restingAngle) ?: 0f) }
     val scope = rememberCoroutineScope()
 
-    fun spinTo(next: Interrupter) {
+    fun spinTo(next: WheelItem) {
         spinning = true
         scope.launch {
             val turn = (wheel.restingAngle(next) - rotation.value).mod(360f)
@@ -116,7 +116,7 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
                     )
                 } else if (result != null) {
                     Text(
-                        "${result.emoji} ${stringResource(result.textId)}",
+                        "${result.emoji} ${result.text()}",
                         style = MaterialTheme.typography.headlineMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -132,7 +132,7 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
                     Button(onClick = onLeave, modifier = buttonModifier) {
                         Text(affirmation)
                     }
-                    if (result == Interrupter.FINISH_YOUR_SHIT) {
+                    if (wheel.canSwapToilet) {
                         OutlinedButton(onClick = { wheel.notShitting()?.let(::spinTo) }, modifier = buttonModifier) {
                             Text(stringResource(R.string.interrupt_not_shitting))
                         }
@@ -152,10 +152,16 @@ internal fun InterruptScreen(reason: String, wheel: InterrupterWheel, onLeave: (
 }
 
 /** The rotation that puts [item]'s slice under the pointer at the top. */
-private fun InterrupterWheel.restingAngle(item: Interrupter): Float = -(items.indexOf(item) + 0.5f) * 360f / items.size
+private fun InterrupterWheel.restingAngle(item: WheelItem): Float = -(items.indexOf(item) + 0.5f) * 360f / items.size
 
 @Composable
-private fun Wheel(items: List<Interrupter>, angle: Float, modifier: Modifier = Modifier) {
+private fun WheelItem.text(): String = when (this) {
+    is WheelItem.BuiltIn -> stringResource(interrupter.textId)
+    is WheelItem.Custom -> label
+}
+
+@Composable
+private fun Wheel(items: List<WheelItem>, angle: Float, modifier: Modifier = Modifier) {
     val slices = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.secondaryContainer)
     val oddOneOut = MaterialTheme.colorScheme.tertiaryContainer
     val edge = MaterialTheme.colorScheme.outline

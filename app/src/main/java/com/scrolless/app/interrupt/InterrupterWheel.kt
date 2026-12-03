@@ -19,33 +19,34 @@ package com.scrolless.app.interrupt
 import kotlin.random.Random
 
 /** One screen's wheel: a first spin and two more, never landing on the same item twice. */
-internal class InterrupterWheel(hourOfDay: Int, private val random: Random = Random.Default) {
-
-    val items: List<Interrupter> = Interrupter.entries.filter { it.isOfferedAt(hourOfDay) }
+internal class InterrupterWheel(val items: List<WheelItem>, private val random: Random = Random.Default) {
 
     private val unseen = items.toMutableList()
 
-    var landed: Interrupter? = null
+    var landed: WheelItem? = null
         private set
 
     var respinsLeft = RESPINS
         private set
 
-    val canSpin: Boolean get() = landed == null || respinsLeft > 0
+    /** A short list can run out of new items before it runs out of re-spins. */
+    val canSpin: Boolean get() = unseen.isNotEmpty() && (landed == null || respinsLeft > 0)
 
-    fun spin(): Interrupter {
+    val canSwapToilet: Boolean get() = landed == TOILET && unseen.isNotEmpty()
+
+    fun spin(): WheelItem {
         val previous = landed
         if (previous != null) {
-            if (respinsLeft == 0) return previous
+            if (!canSpin) return previous
             respinsLeft--
         }
         return land()
     }
 
     /** Swaps out the toilet one without using up a re-spin. */
-    fun notShitting(): Interrupter? = if (landed == Interrupter.FINISH_YOUR_SHIT) land() else landed
+    fun notShitting(): WheelItem? = if (canSwapToilet) land() else landed
 
-    private fun land(): Interrupter {
+    private fun land(): WheelItem {
         val next = unseen.random(random)
         unseen.remove(next)
         landed = next
@@ -54,5 +55,6 @@ internal class InterrupterWheel(hourOfDay: Int, private val random: Random = Ran
 
     private companion object {
         const val RESPINS = 2
+        val TOILET = WheelItem.BuiltIn(Interrupter.FINISH_YOUR_SHIT)
     }
 }

@@ -38,6 +38,17 @@
     <string name="interrupter_get_out_of_bed" tools:ignore="MissingTranslation">Actually get outta bed</string>
     <string name="interrupter_finish_your_shit" tools:ignore="MissingTranslation">Finish your shit</string>
     <string name="interrupter_go_to_sleep" tools:ignore="MissingTranslation">Go to sleep</string>
+    <string name="interrupter_settings_title" tools:ignore="MissingTranslation">Spin wheel</string>
+    <string name="interrupter_settings_subtitle" tools:ignore="MissingTranslation">What it can land on after a reel block</string>
+    <string name="interrupter_settings_add_hint" tools:ignore="MissingTranslation">Add to the wheel</string>
+    <string name="interrupter_settings_add" tools:ignore="MissingTranslation">Add</string>
+    <string name="interrupter_settings_too_few" tools:ignore="MissingTranslation,PluralsCandidate">Keep at least %1$d things on the wheel.</string>
+    <string name="interrupter_settings_too_many" tools:ignore="MissingTranslation,PluralsCandidate">Only %1$d things can be on at once.</string>
+    <string name="interrupter_settings_list_full" tools:ignore="MissingTranslation">The list is full (%1$d). Remove one to add another.</string>
+    <string name="interrupter_settings_on_count" tools:ignore="MissingTranslation,PluralsCandidate">%1$d of %2$d switched on</string>
+    <string name="interrupter_settings_list_count" tools:ignore="MissingTranslation">%1$d of %2$d in the list</string>
+    <string name="interrupter_settings_label_limit" tools:ignore="MissingTranslation">Max length reached (%1$d).</string>
+    <string name="interrupter_settings_remove" tools:ignore="MissingTranslation">Remove</string>
     <string name="interrupt_explanation" tools:ignore="MissingTranslation">Spin instead of doomscrolling.</string>
     <string name="interrupt_spin" tools:ignore="MissingTranslation">Spin</string>
     <string name="interrupt_spin_again" tools:ignore="MissingTranslation,PluralsCandidate">Spin again (%1$d left)</string>
