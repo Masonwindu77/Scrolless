@@ -17,6 +17,7 @@
 package com.scrolless.app.accessibility
 
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ResolvedBlockableApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,6 +42,15 @@ class ReelBoundaryDetectorTest {
         viewId: String? = "com.facebook.katana:id/(name removed)",
         heightFraction: Float = 0.9f,
     ) = ScrollSignal(packageName, className, viewId, heightFraction, fromIndex)
+
+    private fun tiktok(
+        scrollY: Int,
+        packageName: String = "com.zhiliaoapp.musically",
+        viewId: String? = "com.zhiliaoapp.musically:id/viewpager",
+        heightPx: Int = 1_000,
+    ) = ScrollSignal(packageName, "androidx.viewpager.widget.ViewPager", viewId, 0.9f, -1, scrollY, heightPx)
+
+    private fun resolved(app: BlockableApp, packageName: String) = ResolvedBlockableApp(app, packageName)
 
     private fun scroll(signal: ScrollSignal, atMillis: Long = 0L) = detector.onScroll(signal, atMillis)
 
@@ -76,14 +86,68 @@ class ReelBoundaryDetectorTest {
     }
 
     @Test
-    fun `only instagram and facebook reels are counted`() {
-        assertTrue(detector.countsReels(BlockableApp.REELS))
-        assertTrue(detector.countsReels(BlockableApp.FACEBOOK))
-        assertFalse(detector.countsReels(BlockableApp.SHORTS))
-        assertFalse(detector.countsReels(BlockableApp.TIKTOK))
-        assertFalse(detector.countsReels(BlockableApp.SNAPCHAT))
-        assertFalse(detector.countsReels(BlockableApp.INSTAGRAM_LITE))
-        assertFalse(detector.countsReels(BlockableApp.FACEBOOK_LITE))
+    fun `only instagram, facebook and the main tiktok app are counted`() {
+        assertTrue(detector.countsReels(resolved(BlockableApp.REELS, "com.instagram.android")))
+        assertTrue(detector.countsReels(resolved(BlockableApp.FACEBOOK, "com.facebook.katana")))
+        assertTrue(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.zhiliaoapp.musically")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.ss.android.ugc.trill")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.ss.android.ugc.aweme")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK_LITE, "com.zhiliaoapp.musically.go")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.youtube")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.SNAPCHAT, "com.snapchat.android")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.INSTAGRAM_LITE, "com.instagram.lite")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.FACEBOOK_LITE, "com.facebook.lite")))
+    }
+
+    @Test
+    fun `tiktok counts the opening video at visit start and each new page once`() {
+        assertTrue(detector.onVisitStarted(BlockableApp.TIKTOK, 0L))
+
+        assertEquals(BlockableApp.TIKTOK, scroll(tiktok(3_000)))
+        assertEquals("a fast second swipe", BlockableApp.TIKTOK, scroll(tiktok(4_000), atMillis = 1L))
+        assertNull("half swipe snaps back", scroll(tiktok(4_000)))
+        assertNull("swipe back", scroll(tiktok(3_000)))
+        assertNull("and forward again", scroll(tiktok(4_000)))
+        assertNull("below the first page reported", scroll(tiktok(2_000)))
+    }
+
+    @Test
+    fun `tiktok ignores a position between pages`() {
+        detector.onVisitStarted(BlockableApp.TIKTOK, 0L)
+
+        assertNull(scroll(tiktok(1_500)))
+        assertEquals(BlockableApp.TIKTOK, scroll(tiktok(2_000)))
+    }
+
+    @Test
+    fun `tiktok only accepts the main app's pager`() {
+        detector.onVisitStarted(BlockableApp.TIKTOK, 0L)
+
+        assertNull(scroll(tiktok(1_000, packageName = "com.ss.android.ugc.trill")))
+        assertNull(scroll(tiktok(1_000, viewId = "com.zhiliaoapp.musically:id/comment_list")))
+        assertNull(scroll(tiktok(1_000, viewId = null)))
+        assertNull(scroll(tiktok(1_000, heightPx = 0)))
+        assertNull(scroll(tiktok(-1_000)))
+    }
+
+    @Test
+    fun `tiktok resumed within a minute does not recount`() {
+        detector.onVisitStarted(BlockableApp.TIKTOK, 0L)
+        scroll(tiktok(1_000))
+        detector.onVisitEnded(BlockableApp.TIKTOK, 10_000L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.TIKTOK, 20_000L))
+        assertNull(scroll(tiktok(1_000)))
+    }
+
+    @Test
+    fun `only scrolls that can carry a position are read`() {
+        val pager = "androidx.viewpager.widget.ViewPager"
+        assertTrue(detector.mayReportPosition("com.instagram.android", pager, 0))
+        assertFalse(detector.mayReportPosition("com.instagram.android", pager, -1))
+        assertTrue(detector.mayReportPosition("com.zhiliaoapp.musically", pager, -1))
+        assertFalse(detector.mayReportPosition("com.zhiliaoapp.musically", "android.widget.HorizontalScrollView", -1))
+        assertFalse(detector.mayReportPosition("com.google.android.youtube", pager, 0))
     }
 
     @Test

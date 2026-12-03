@@ -75,7 +75,7 @@ import timber.log.Timber
  * - [BlockOption.BlockAll]: Immediately blocks all detected content.
  * - [BlockOption.DailyLimit]: Allows usage up to a configured daily time limit.
  * - [BlockOption.IntervalTimer]: Allows usage within scheduled intervals.
- * - [BlockOption.ReelLimit]: Allows a configured number of Instagram and Facebook reels per day.
+ * - [BlockOption.ReelLimit]: Allows a configured number of counted reels per day.
  * - [BlockOption.NothingSelected]: No blocking is performed.
  *
  * Depending on the app, blocking is enforced either by:
@@ -220,7 +220,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         get() = isPauseActive() || contentSession?.blockingSuppressed == true || isOutsideReelLimit()
 
     private fun isOutsideReelLimit(): Boolean =
-        currentActiveOption == BlockOption.ReelLimit && contentSession?.let { !reelDetector.countsReels(it.app.app) } == true
+        currentActiveOption == BlockOption.ReelLimit && contentSession?.let { !reelDetector.countsReels(it.app) } == true
 
     /** Currently tracked target app in the foreground, or null if unrelated. */
     private var currentForegroundBrainRotApp: ResolvedBlockableApp? = null
@@ -472,8 +472,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     private fun onReelScroll(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         // Reading the source asks the other app for it, so skip events that can't count.
-        if (event.fromIndex < 0) return
-        if (BlockableApp.REELS.resolvePackage(packageName) == null && BlockableApp.FACEBOOK.resolvePackage(packageName) == null) return
+        if (!reelDetector.mayReportPosition(packageName, event.className?.toString(), event.fromIndex)) return
         val source = event.source ?: return
         val bounds = Rect().also(source::getBoundsInScreen)
         val signal = ScrollSignal(
@@ -482,6 +481,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             viewId = source.viewIdResourceName,
             sourceHeightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
             fromIndex = event.fromIndex,
+            scrollY = event.scrollY,
+            sourceHeightPx = bounds.height(),
         )
         val leftReelOf = reelDetector.reelLeftBy(signal)
         val newReelOf = reelDetector.onScroll(signal, System.currentTimeMillis())
@@ -501,9 +502,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         return true
     }
 
-    /** Reels are counted while an allowed viewing session shows reels rather than Stories. */
     private fun syncReelVisit(session: ContentSession) {
-        if (!session.entryAllowed) return
+        if (!session.entryAllowed || session.isCovered || !reelDetector.countsReels(session.app)) return
         val app = session.app.app
         val now = System.currentTimeMillis()
         if (session.content.isStories) {
@@ -790,6 +790,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 }
                 // Stop counting only after the cover was shown successfully.
                 val finished = session.cover(System.currentTimeMillis()) ?: return
+                reelDetector.onVisitEnded(session.app.app, finished.endedAtMillis)
                 stopPeriodicCheck()
                 timerOverlayManager.dismissImmediately()
                 refreshServiceConfig()
