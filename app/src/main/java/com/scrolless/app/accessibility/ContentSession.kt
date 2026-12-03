@@ -27,6 +27,7 @@ internal data class DetectedBlockedContent(
     val cover: ContentCover? = null,
     /** True for a Stories viewer, which shares the app's session but never counts reels. */
     val isStories: Boolean = false,
+    val pagePosition: Int? = null,
 ) {
     /** The action required for this screen: cover its video when possible, otherwise use the app's normal action. */
     val blockAction: ContentBlockAction

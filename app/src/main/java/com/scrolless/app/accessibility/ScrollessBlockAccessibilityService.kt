@@ -508,8 +508,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (session.content.isStories) {
             reelDetector.onVisitEnded(app, now)
-        } else if (reelDetector.onVisitStarted(app, now)) {
-            countReel(app)
+        } else {
+            if (reelDetector.onVisitStarted(app, now)) countReel(app)
+            session.content.pagePosition?.let { position -> repeat(reelDetector.onPagePosition(app, position)) { countReel(app) } }
         }
     }
 

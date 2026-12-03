@@ -57,6 +57,7 @@ internal class ReelBoundaryDetector {
         // Instagram's current position may be the opening report held from just before this start.
         if (app != BlockableApp.REELS) visit.current = null
         visit.active = true
+        if (app == BlockableApp.SHORTS) return false
 
         val held = visit.heldPosition?.takeIf { nowMillis - visit.heldAtMillis <= HOLD_MILLIS }
         visit.heldPosition = null
@@ -79,6 +80,16 @@ internal class ReelBoundaryDetector {
             if (position < firstPosition) return null
         }
         return app.takeIf { visit.seen.add(position) }
+    }
+
+    fun onPagePosition(app: BlockableApp, position: Int): Int {
+        val visit = visits[app]?.takeIf { it.active } ?: return 0
+        val previous = visit.current
+        visit.current = position
+        val firstPosition = visit.firstPosition ?: position.also { visit.firstPosition = it }
+        if (position < firstPosition) return 0
+        val from = if (previous != null && previous < position) previous + 1 else position
+        return (maxOf(from, firstPosition)..position).count(visit.seen::add)
     }
 
     /**
@@ -151,6 +162,8 @@ internal class ReelBoundaryDetector {
         const val FACEBOOK_PAGER_ID = "com.facebook.katana:id/(name removed)"
         const val FACEBOOK_MIN_HEIGHT_FRACTION = 0.75f
 
+        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
+
         const val TIKTOK_PACKAGE = "com.zhiliaoapp.musically"
         const val TIKTOK_PAGER_CLASS = "androidx.viewpager.widget.ViewPager"
         const val TIKTOK_PAGER_ID = "com.zhiliaoapp.musically:id/viewpager"
@@ -159,6 +172,7 @@ internal class ReelBoundaryDetector {
             BlockableApp.REELS to INSTAGRAM_PACKAGE,
             BlockableApp.FACEBOOK to FACEBOOK_PACKAGE,
             BlockableApp.TIKTOK to TIKTOK_PACKAGE,
+            BlockableApp.SHORTS to YOUTUBE_PACKAGE,
         )
     }
 }
