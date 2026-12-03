@@ -181,11 +181,7 @@ fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                Text(
-                                    text = "•",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                )
+                                SummarySeparator()
 
                                 Text(
                                     text = analytics.dailyTotalMillis.formatAnalyticsDuration(),
@@ -196,11 +192,7 @@ fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded
                             }
                             if (analytics.dayReelCount > 0) {
                                 if (sessionSegments.isNotEmpty()) {
-                                    Text(
-                                        text = "•",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                    )
+                                    SummarySeparator()
                                 }
                                 Text(
                                     text = pluralStringResource(
@@ -428,6 +420,15 @@ fun TimelineTickLabels(tickHours: List<Int>) {
             }
         }
     }
+}
+
+@Composable
+private fun SummarySeparator() {
+    Text(
+        text = "•",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+    )
 }
 
 @Composable

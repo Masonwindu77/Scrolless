@@ -243,7 +243,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             mainHandler.postDelayed(videoCheckRunnable, 1000)
         } else if (kickOutGate.isArmed) {
             // Don't ask the blocking manager again: repeated checks trip Block All's loop guard.
-            if (session.content.isStories || !canSeeSwipes(session)) {
+            if (session.content.isStories || !canSeeSwipes(session) || kickOutGate.hasWaitedTooLong(System.currentTimeMillis())) {
                 Timber.i("Can't see the next swipe any more. Blocking now.")
                 cancelKickOut()
                 serviceScope.launch { enforceBlocking(session) }
@@ -720,6 +720,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             isStories = session.content.isStories,
             // Content still being checked on entry has no reel to finish.
             enabled = currentFinishCurrentReel && session.entryAllowed && !isBlockingSuppressed && canSeeSwipes(session),
+            nowMillis = System.currentTimeMillis(),
         )
         if (waits) {
             Timber.i("Blocking at the next swipe")

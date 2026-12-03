@@ -27,6 +27,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.toArgb
 import com.scrolless.app.designsystem.theme.timerOverlayBackgroundColor
 import javax.inject.Inject
@@ -40,7 +41,7 @@ import timber.log.Timber
 class BlockCardOverlayManager @Inject constructor() {
 
     /** A button on the card. Tapping it closes the card, then runs [onClick]. */
-    class Button(val textId: Int, val onClick: () -> Unit = {})
+    class Button(@StringRes val textId: Int, val onClick: () -> Unit = {})
 
     private lateinit var serviceContext: Context
 

@@ -25,8 +25,8 @@ class KickOutGateTest {
 
     private val gate = KickOutGate()
 
-    private fun arm(app: BlockableApp = BlockableApp.REELS, isStories: Boolean = false, enabled: Boolean = true) =
-        gate.arm(app, isStories, enabled)
+    private fun arm(app: BlockableApp = BlockableApp.REELS, isStories: Boolean = false, enabled: Boolean = true, nowMillis: Long = 0L) =
+        gate.arm(app, isStories, enabled, nowMillis)
 
     @Test
     fun `instagram and facebook reels can wait for the next swipe`() {
@@ -85,5 +85,18 @@ class KickOutGateTest {
 
         assertFalse(gate.isArmed)
         assertFalse(gate.onSwipe(BlockableApp.REELS))
+    }
+
+    @Test
+    fun `a wait with no recognised swipe ends after the limit`() {
+        arm(nowMillis = 10_000L)
+
+        assertFalse(gate.hasWaitedTooLong(10_000L + KickOutGate.MAX_WAIT_MILLIS - 1))
+        assertTrue(gate.hasWaitedTooLong(10_000L + KickOutGate.MAX_WAIT_MILLIS))
+    }
+
+    @Test
+    fun `nothing has waited too long when not armed`() {
+        assertFalse(gate.hasWaitedTooLong(KickOutGate.MAX_WAIT_MILLIS * 10))
     }
 }
