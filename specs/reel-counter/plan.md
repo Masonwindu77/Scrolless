@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, counts checked on the owner's phone |
-| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
+| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
 
 Everything marked done or built above is merged into `main`. Start new work from `main`.
