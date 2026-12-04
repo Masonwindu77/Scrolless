@@ -19,6 +19,7 @@ package com.scrolless.app.feature.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingSettings
@@ -35,7 +36,7 @@ import com.scrolless.app.core.util.combine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
 import java.time.LocalDate
-import java.time.ZonedDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -67,14 +69,16 @@ class HomeViewModel @Inject constructor(
     private val blockingConfigRepository: BlockingConfigRepository,
     private val sessionSegmentStore: SessionSegmentStore,
     private val reelCountStore: ReelCountStore,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _selectedAveragePeriod = MutableStateFlow(UsageAveragePeriod.LAST_WEEK)
-    private val selectedAnalyticsDate = MutableStateFlow(ZonedDateTime.now().toLocalDate())
-    private val currentDate = currentDayFlow().stateIn(
+    private val selectedAnalyticsDate = MutableStateFlow(timeProvider.localDateNow())
+    private val screenResumes = MutableStateFlow(0)
+    private val currentDate = screenResumes.flatMapLatest { currentDayFlow() }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = ZonedDateTime.now().toLocalDate(),
+        initialValue = timeProvider.localDateNow(),
     )
     private val reviewPromptDismissed = MutableStateFlow(false)
 
@@ -110,10 +114,13 @@ class HomeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            var previousToday = currentDate.value
             currentDate.collect { today ->
-                if (selectedAnalyticsDate.value.isAfter(today)) {
+                val selected = selectedAnalyticsDate.value
+                if (selected == previousToday || selected.isAfter(today)) {
                     selectedAnalyticsDate.value = today
                 }
+                previousToday = today
             }
         }
     }
@@ -357,6 +364,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun onScreenResumed() {
+        screenResumes.update { it + 1 }
+    }
+
     fun onUsageAnalyticsDateSelected(date: LocalDate) {
         selectedAnalyticsDate.value = date.coerceAtMost(currentDate.value)
     }
@@ -436,7 +447,7 @@ class HomeViewModel @Inject constructor(
 
     private fun currentDayFlow() = flow {
         while (true) {
-            val now = ZonedDateTime.now()
+            val now = timeProvider.localDateTimeNow().atZone(ZoneId.systemDefault())
             emit(now.toLocalDate())
             val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
             val delayMillis = Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1L)

@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.feature.home
 
+import com.scrolless.app.core.blocking.time.SystemTimeProvider
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.DailyReelCount
 import com.scrolless.app.core.repository.BlockingConfigRepository
@@ -85,7 +86,7 @@ class HomeViewModelReelCountTest {
 
     @Test
     fun `reel count follows the selected day`() = runBlocking {
-        val viewModel = HomeViewModel(userSettingsStore, blockingConfigRepository, sessionSegmentStore, reelCountStore)
+        val viewModel = HomeViewModel(userSettingsStore, blockingConfigRepository, sessionSegmentStore, reelCountStore, SystemTimeProvider)
 
         awaitReelCount(viewModel, date = today, count = 3)
         viewModel.onUsageAnalyticsDateSelected(yesterday)
@@ -94,7 +95,7 @@ class HomeViewModelReelCountTest {
 
     @Test
     fun `weekday reel averages start at the first day with reels`() = runBlocking {
-        val viewModel = HomeViewModel(userSettingsStore, blockingConfigRepository, sessionSegmentStore, reelCountStore)
+        val viewModel = HomeViewModel(userSettingsStore, blockingConfigRepository, sessionSegmentStore, reelCountStore, SystemTimeProvider)
 
         // Only yesterday and today have reels, so only their weekdays get an average
         val averages = withTimeout(5_000) {
