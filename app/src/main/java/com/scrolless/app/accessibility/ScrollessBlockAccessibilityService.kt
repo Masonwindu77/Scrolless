@@ -257,12 +257,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             mainHandler.postDelayed(videoCheckRunnable, 1000)
         } else if (kickOutGate.isArmed) {
             // Don't ask the blocking manager again: repeated checks trip Block All's loop guard.
-            if (session.content.isStories || !canSeeSwipes(session) || kickOutGate.hasWaitedTooLong(System.currentTimeMillis())) {
+            if (session.content.isStories || !canSeeSwipes(session)) {
                 Timber.i("Can't see the next swipe any more. Blocking now.")
                 cancelKickOut()
                 serviceScope.launch { enforceBlocking(session) }
             } else {
-                mainHandler.postDelayed(videoCheckRunnable, 1000)
+                if (hasKickOutWaitExpired()) askIfStillWatching(session)
+                if (viewingSession === session && kickOutGate.isArmed) mainHandler.postDelayed(videoCheckRunnable, 1000)
             }
         } else {
             Timber.v("Periodic check running: elapsed=%d ms", elapsed)
@@ -542,6 +543,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 val leftReel = reelDetector.leavesPosition(app, position)
                 val newReels = reelDetector.onPagePosition(app, position)
                 if (leftReel && kickOutIfWaiting(app)) return
+                kickOutGate.onSameReel(app, now)
                 repeat(newReels) { countReel(app) }
             }
         }
@@ -794,6 +796,27 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         session.app.app,
         contentScanner.windowHeightFraction(session.app, resources.displayMetrics.heightPixels),
     )
+
+    private fun hasKickOutWaitExpired(): Boolean {
+        if (!kickOutGate.hasWaitedTooLong(System.currentTimeMillis())) return false
+        refreshDetectedContent()
+        return kickOutGate.hasWaitedTooLong(System.currentTimeMillis())
+    }
+
+    private fun askIfStillWatching(session: ContentSession) {
+        kickOutGate.ask()
+        kickOutPrompt.show(
+            getString(R.string.still_watching_prompt_title),
+            BlockCardOverlayManager.Button(R.string.still_watching_prompt_yes) {
+                kickOutGate.keepWaiting(System.currentTimeMillis())
+            },
+            BlockCardOverlayManager.Button(R.string.still_watching_prompt_swiped) {
+                cancelKickOut()
+                stopPeriodicCheck()
+                serviceScope.launch { enforceBlocking(session) }
+            },
+        )
+    }
 
     private fun cancelKickOut() {
         kickOutGate.clear()

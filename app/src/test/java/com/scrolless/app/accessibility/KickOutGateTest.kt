@@ -93,14 +93,82 @@ class KickOutGateTest {
 
     @Test
     fun `a wait with no recognised swipe ends after the limit`() {
-        arm(nowMillis = 10_000L)
+        countedApps.forEach {
+            val limit = if (it == BlockableApp.SHORTS) 60_000L else 300_000L
+            arm(it, nowMillis = 10_000L)
 
-        assertFalse(gate.hasWaitedTooLong(10_000L + KickOutGate.MAX_WAIT_MILLIS - 1))
-        assertTrue(gate.hasWaitedTooLong(10_000L + KickOutGate.MAX_WAIT_MILLIS))
+            assertFalse(it.name, gate.hasWaitedTooLong(10_000L + limit - 1))
+            assertTrue(it.name, gate.hasWaitedTooLong(10_000L + limit))
+        }
+    }
+
+    @Test
+    fun `seeing the same reel again restarts the wait`() {
+        arm(BlockableApp.SHORTS, nowMillis = 0L)
+
+        gate.onSameReel(BlockableApp.SHORTS, nowMillis = 50_000L)
+
+        assertFalse(gate.hasWaitedTooLong(109_999L))
+        assertTrue(gate.hasWaitedTooLong(110_000L))
+    }
+
+    @Test
+    fun `a reel seen in another app does not restart the wait`() {
+        arm(BlockableApp.SHORTS, nowMillis = 0L)
+
+        gate.onSameReel(BlockableApp.REELS, nowMillis = 50_000L)
+
+        assertTrue(gate.hasWaitedTooLong(60_000L))
+    }
+
+    @Test
+    fun `nothing is due again while the user is being asked`() {
+        arm(nowMillis = 0L)
+
+        gate.ask()
+
+        assertTrue(gate.isArmed)
+        assertFalse(gate.hasWaitedTooLong(3_600_000L))
+    }
+
+    @Test
+    fun `still watching asks again five minutes later in every app`() {
+        countedApps.forEach {
+            arm(it, nowMillis = 0L)
+            gate.ask()
+
+            gate.keepWaiting(nowMillis = 400_000L)
+
+            assertFalse(it.name, gate.hasWaitedTooLong(699_999L))
+            assertTrue(it.name, gate.hasWaitedTooLong(700_000L))
+        }
+    }
+
+    @Test
+    fun `reading the same Short after still watching brings back the short wait`() {
+        arm(BlockableApp.SHORTS, nowMillis = 0L)
+        gate.ask()
+        gate.keepWaiting(nowMillis = 100_000L)
+
+        gate.onSameReel(BlockableApp.SHORTS, nowMillis = 110_000L)
+
+        assertTrue(gate.hasWaitedTooLong(170_000L))
+    }
+
+    @Test
+    fun `a swipe or a new wait forgets the question`() {
+        arm(nowMillis = 0L)
+        gate.ask()
+        assertTrue(gate.onSwipe(BlockableApp.REELS))
+        assertFalse(gate.hasWaitedTooLong(3_600_000L))
+
+        arm(nowMillis = 0L)
+
+        assertTrue(gate.hasWaitedTooLong(300_000L))
     }
 
     @Test
     fun `nothing has waited too long when not armed`() {
-        assertFalse(gate.hasWaitedTooLong(KickOutGate.MAX_WAIT_MILLIS * 10))
+        assertFalse(gate.hasWaitedTooLong(3_600_000L))
     }
 }
