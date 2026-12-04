@@ -17,6 +17,7 @@
 package com.scrolless.app.accessibility
 
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ResolvedBlockableApp
 
 /** The parts of a scroll event that reel counting reads. Holds no on-screen text. */
 internal data class ScrollSignal(
@@ -26,23 +27,10 @@ internal data class ScrollSignal(
     /** Height of the scrolling view as a fraction of the screen height. */
     val sourceHeightFraction: Float,
     val fromIndex: Int,
+    val scrollY: Int = -1,
+    val sourceHeightPx: Int = 0,
 )
 
-/**
- * Decides when the user lands on a new reel. A new reel is a pager position (`fromIndex`) not seen
- * during this visit, so swiping back and forward again adds nothing. Ads count as reels. Scroll
- * distance and timing between swipes are ignored.
- *
- * Only apps with a usable position are counted:
- * - Instagram: the `clips_viewer_view_pager` view. It also reports the position of the opening reel,
- *   sometimes just before the visit starts, so that report is held briefly.
- * - Facebook: its reels list has no usable view ID, so a nearly full screen `RecyclerView` is accepted
- *   during a visit. Its opening reel has no position, so it is counted when the visit starts, and
- *   positions below the first one reported are treated as seen.
- *
- * A visit that ends and starts again within [RESUME_WINDOW_MILLIS] carries on: opening comments can
- * end the viewing session. State therefore outlives any single [ContentSession].
- */
 internal class ReelBoundaryDetector {
 
     private class Visit {
@@ -55,7 +43,7 @@ internal class ReelBoundaryDetector {
         var heldAtMillis = 0L
     }
 
-    private val visits = mapOf(BlockableApp.REELS to Visit(), BlockableApp.FACEBOOK to Visit())
+    private val visits = COUNTED_PACKAGES.keys.associateWith { Visit() }
 
     /** Call when the user is allowed to view [app]'s reels. Returns true if a reel should be counted now. */
     fun onVisitStarted(app: BlockableApp, nowMillis: Long): Boolean {
@@ -67,19 +55,18 @@ internal class ReelBoundaryDetector {
             visit.firstPosition = null
         }
         // Instagram's current position may be the opening report held from just before this start.
-        if (app == BlockableApp.FACEBOOK) visit.current = null
+        if (app != BlockableApp.REELS) visit.current = null
         visit.active = true
 
         val held = visit.heldPosition?.takeIf { nowMillis - visit.heldAtMillis <= HOLD_MILLIS }
         visit.heldPosition = null
-        return if (app == BlockableApp.FACEBOOK) !resumed else held != null && visit.seen.add(held)
+        return if (app != BlockableApp.REELS) !resumed else held != null && visit.seen.add(held)
     }
 
     /** Returns the app that just showed a new reel, or null if this scroll doesn't add one. */
     fun onScroll(signal: ScrollSignal, nowMillis: Long): BlockableApp? {
-        val app = pagerApp(signal) ?: return null
+        val (app, position) = pagerPosition(signal) ?: return null
         val visit = visits.getValue(app)
-        val position = signal.fromIndex
         if (!visit.active) {
             if (app == BlockableApp.REELS) {
                 visit.heldPosition = position
@@ -87,7 +74,7 @@ internal class ReelBoundaryDetector {
             }
             return null
         }
-        if (app == BlockableApp.FACEBOOK) {
+        if (app != BlockableApp.REELS) {
             val firstPosition = visit.firstPosition ?: position.also { visit.firstPosition = it }
             if (position < firstPosition) return null
         }
@@ -99,16 +86,22 @@ internal class ReelBoundaryDetector {
      * [onScroll], reels already seen count too.
      */
     fun reelLeftBy(signal: ScrollSignal): BlockableApp? {
-        val app = pagerApp(signal) ?: return null
+        val (app, position) = pagerPosition(signal) ?: return null
         val visit = visits.getValue(app)
         val previous = visit.current
-        visit.current = signal.fromIndex
+        visit.current = position
         // Facebook reports no position for its opening reel, so its first report is already a swipe.
-        val moved = if (previous == null) app == BlockableApp.FACEBOOK else previous != signal.fromIndex
+        val moved = if (previous == null) app != BlockableApp.REELS else previous != position
         return app.takeIf { visit.active && moved }
     }
 
-    fun countsReels(app: BlockableApp): Boolean = app in visits
+    fun countsReels(app: ResolvedBlockableApp): Boolean = COUNTED_PACKAGES[app.app] == app.packageId
+
+    fun mayReportPosition(packageName: String, className: String?, fromIndex: Int): Boolean = when (packageName) {
+        TIKTOK_PACKAGE -> className == TIKTOK_PAGER_CLASS
+        INSTAGRAM_PACKAGE, FACEBOOK_PACKAGE -> fromIndex >= 0
+        else -> false
+    }
 
     /** False when [app]'s window is too short for its pager to pass the height filter. */
     fun canSeeSwipes(app: BlockableApp, windowHeightFraction: Float): Boolean =
@@ -125,18 +118,25 @@ internal class ReelBoundaryDetector {
         visits[app]?.heldPosition = null
     }
 
-    /** The counted app whose reel pager sent [signal], or null for any other source. */
-    private fun pagerApp(signal: ScrollSignal): BlockableApp? = when {
+    private fun pagerPosition(signal: ScrollSignal): Pair<BlockableApp, Int>? = when {
+        signal.packageName == TIKTOK_PACKAGE && signal.viewId == TIKTOK_PAGER_ID -> tikTokPage(signal)?.let { BlockableApp.TIKTOK to it }
+
         signal.fromIndex < 0 -> null
 
-        signal.packageName == INSTAGRAM_PACKAGE && signal.viewId == INSTAGRAM_PAGER_ID -> BlockableApp.REELS
+        signal.packageName == INSTAGRAM_PACKAGE && signal.viewId == INSTAGRAM_PAGER_ID -> BlockableApp.REELS to signal.fromIndex
 
         signal.packageName == FACEBOOK_PACKAGE &&
             signal.className == FACEBOOK_PAGER_CLASS &&
             signal.viewId == FACEBOOK_PAGER_ID &&
-            signal.sourceHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION -> BlockableApp.FACEBOOK
+            signal.sourceHeightFraction >= FACEBOOK_MIN_HEIGHT_FRACTION -> BlockableApp.FACEBOOK to signal.fromIndex
 
         else -> null
+    }
+
+    private fun tikTokPage(signal: ScrollSignal): Int? {
+        val height = signal.sourceHeightPx
+        if (height <= 0 || signal.scrollY < 0 || signal.scrollY % height != 0) return null
+        return signal.scrollY / height
     }
 
     private companion object {
@@ -150,5 +150,15 @@ internal class ReelBoundaryDetector {
         const val FACEBOOK_PAGER_CLASS = "androidx.recyclerview.widget.RecyclerView"
         const val FACEBOOK_PAGER_ID = "com.facebook.katana:id/(name removed)"
         const val FACEBOOK_MIN_HEIGHT_FRACTION = 0.75f
+
+        const val TIKTOK_PACKAGE = "com.zhiliaoapp.musically"
+        const val TIKTOK_PAGER_CLASS = "androidx.viewpager.widget.ViewPager"
+        const val TIKTOK_PAGER_ID = "com.zhiliaoapp.musically:id/viewpager"
+
+        val COUNTED_PACKAGES = mapOf(
+            BlockableApp.REELS to INSTAGRAM_PACKAGE,
+            BlockableApp.FACEBOOK to FACEBOOK_PACKAGE,
+            BlockableApp.TIKTOK to TIKTOK_PACKAGE,
+        )
     }
 }

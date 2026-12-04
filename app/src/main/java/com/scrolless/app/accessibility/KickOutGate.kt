@@ -57,7 +57,6 @@ internal class KickOutGate {
     internal companion object {
         const val MAX_WAIT_MILLIS = 60_000L
 
-        /** The apps [ReelBoundaryDetector] can count. */
         private val APPS_WITH_SWIPE_SIGNAL = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK)
     }
 }
