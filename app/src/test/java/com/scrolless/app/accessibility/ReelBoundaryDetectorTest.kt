@@ -80,13 +80,13 @@ class ReelBoundaryDetectorTest {
 
     @Test
     fun `apps without a signal are never counted`() {
-        assertFalse(detector.onVisitStarted(BlockableApp.SNAPCHAT, 0L))
+        assertFalse(detector.onVisitStarted(BlockableApp.FACEBOOK_LITE, 0L))
         assertFalse(detector.onVisitStarted(BlockableApp.INSTAGRAM_LITE, 0L))
         assertNull(scroll(instagram(1, packageName = "com.google.android.youtube")))
     }
 
     @Test
-    fun `only instagram, facebook and the main tiktok and youtube apps are counted`() {
+    fun `only the probed packages are counted`() {
         assertTrue(detector.countsReels(resolved(BlockableApp.REELS, "com.instagram.android")))
         assertTrue(detector.countsReels(resolved(BlockableApp.FACEBOOK, "com.facebook.katana")))
         assertTrue(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.zhiliaoapp.musically")))
@@ -96,7 +96,7 @@ class ReelBoundaryDetectorTest {
         assertTrue(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.youtube")))
         assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.apps.youtube.kids")))
         assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "app.revanced.android.youtube")))
-        assertFalse(detector.countsReels(resolved(BlockableApp.SNAPCHAT, "com.snapchat.android")))
+        assertTrue(detector.countsReels(resolved(BlockableApp.SNAPCHAT, "com.snapchat.android")))
         assertFalse(detector.countsReels(resolved(BlockableApp.INSTAGRAM_LITE, "com.instagram.lite")))
         assertFalse(detector.countsReels(resolved(BlockableApp.FACEBOOK_LITE, "com.facebook.lite")))
     }
@@ -204,6 +204,57 @@ class ReelBoundaryDetectorTest {
         detector.onVisitStarted(BlockableApp.SHORTS, 70_001L)
 
         assertEquals(1, read(0))
+    }
+
+    private fun spotlight(
+        packageName: String = "com.snapchat.android",
+        className: String? = "android.widget.FrameLayout",
+        viewId: String? = null,
+        widthFraction: Float = 1f,
+        heightFraction: Float = 1f,
+        descriptionChanged: Boolean = true,
+    ) = ContentChangeSignal(packageName, className, viewId, widthFraction, heightFraction, descriptionChanged)
+
+    @Test
+    fun `spotlight counts the opening video at visit start and each content swap after`() {
+        assertTrue(detector.onVisitStarted(BlockableApp.SNAPCHAT, 0L))
+
+        assertEquals(BlockableApp.SNAPCHAT, detector.onContentSwap(spotlight()))
+        assertEquals("no position, so close swaps both count", BlockableApp.SNAPCHAT, detector.onContentSwap(spotlight()))
+    }
+
+    @Test
+    fun `spotlight ignores other content changes`() {
+        detector.onVisitStarted(BlockableApp.SNAPCHAT, 0L)
+
+        assertNull(detector.onContentSwap(spotlight(packageName = "com.android.systemui")))
+        assertNull(detector.onContentSwap(spotlight(className = "android.view.View")))
+        assertNull(detector.onContentSwap(spotlight(viewId = "com.snapchat.android:id/comments")))
+        assertNull(detector.onContentSwap(spotlight(widthFraction = 0.5f)))
+        assertNull(detector.onContentSwap(spotlight(heightFraction = 0.5f)))
+        assertNull(detector.onContentSwap(spotlight(descriptionChanged = false)))
+    }
+
+    @Test
+    fun `spotlight swaps count only during a visit`() {
+        assertNull(detector.onContentSwap(spotlight()))
+        assertFalse(detector.isVisiting(BlockableApp.SNAPCHAT))
+
+        detector.onVisitStarted(BlockableApp.SNAPCHAT, 0L)
+        assertTrue(detector.isVisiting(BlockableApp.SNAPCHAT))
+        detector.onVisitEnded(BlockableApp.SNAPCHAT, 10_000L)
+
+        assertNull(detector.onContentSwap(spotlight()))
+        assertFalse("back within a minute", detector.onVisitStarted(BlockableApp.SNAPCHAT, 20_000L))
+    }
+
+    @Test
+    fun `only flagged snapchat frames are read`() {
+        val frame = "android.widget.FrameLayout"
+        assertTrue(detector.mayBeContentSwap("com.snapchat.android", frame, descriptionChanged = true))
+        assertFalse(detector.mayBeContentSwap("com.snapchat.android", frame, descriptionChanged = false))
+        assertFalse(detector.mayBeContentSwap("com.snapchat.android", "android.view.View", descriptionChanged = true))
+        assertFalse(detector.mayBeContentSwap("com.android.systemui", frame, descriptionChanged = true))
     }
 
     @Test

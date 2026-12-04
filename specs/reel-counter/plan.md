@@ -10,7 +10,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Piece | State |
 |---|---|
 | Phase 0: probe the swipe signal | Done |
-| Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)) and YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) built, not yet checked on a phone |
+| Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, not yet checked on a phone |
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
 
@@ -69,7 +69,7 @@ A temporary debug logger found these signals. It has been removed. The service h
 | Instagram Reels | `fromIndex` on `com.instagram.android:id/clips_viewer_view_pager` |
 | Facebook Reels | `fromIndex` on the reels `RecyclerView`. No meaningful view ID |
 | YouTube Shorts | `collectionItemInfo.rowIndex` on the on-screen `com.google.android.youtube:id/reel_player_page_container`. Not in scroll events, so it is read from the screen. Counted for `com.google.android.youtube` only |
-| Snapchat Spotlight | A content change flagged `CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION` from a full-screen `FrameLayout` with no view ID. Once per swipe at a normal pace; fast swiping still needs checking. No position, so swiping back looks new. Not counted yet, [issue #39](https://github.com/Masonwindu77/Scrolless/issues/39) |
+| Snapchat Spotlight | A content change flagged `CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION` from a full-screen `FrameLayout` with no view ID. Once per swipe at a normal pace; fast swiping still needs checking. No position, so swiping back looks new. Counted |
 | TikTok | `scrollY` divided by pager height on `com.zhiliaoapp.musically:id/viewpager`. `fromIndex` is always -1. Counted for this package only |
 | Lite apps | Not probed |
 
@@ -79,7 +79,7 @@ To probe another app, restore the logger and follow [phase-0-plan.md](phase-0-pl
 
 ## Phase 1: reel counter (done)
 
-**Scope:** Instagram (`BlockableApp.REELS`), Facebook (`BlockableApp.FACEBOOK`), TikTok (`BlockableApp.TIKTOK`, package `com.zhiliaoapp.musically` only) and YouTube Shorts (`BlockableApp.SHORTS`, package `com.google.android.youtube` only). An app without a signal records **no count at all**, not even 1 for opening.
+**Scope:** Instagram (`BlockableApp.REELS`), Facebook (`BlockableApp.FACEBOOK`), TikTok (`BlockableApp.TIKTOK`, package `com.zhiliaoapp.musically` only), YouTube Shorts (`BlockableApp.SHORTS`, package `com.google.android.youtube` only) and Snapchat Spotlight (`BlockableApp.SNAPCHAT`). An app without a signal records **no count at all**, not even 1 for opening.
 
 ### Counting rules (owner approved)
 
@@ -93,11 +93,14 @@ To probe another app, restore the logger and follow [phase-0-plan.md](phase-0-pl
    - Facebook reports no position for it. Count 1 when the visit starts, and treat positions below the first one reported as already seen.
    - TikTok sends nothing for it either, so it follows Facebook's rule.
    - YouTube Shorts counts it with the first position read.
+   - Spotlight sends nothing for it, so count 1 when the visit starts.
 7. A visit blocked on entry doesn't count. Neither does a Stories viewer, which also starts a `REELS` or `FACEBOOK` session when the Stories setting is on.
 
 TikTok is filtered by package and view ID, and a position counts only when `scrollY` is a whole number of pager heights. Covering a TikTok video ends the visit.
 
 YouTube Shorts is read from the screen during the window scan, from the page that fills at least 0.9 of the height of `reel_recycler`. A read that skipped videos counts each one passed.
+
+Spotlight has no position, so every flagged change during a visit counts, swipes back included (an exception to rule 1, owner approved). It needs all of: package, class, no view ID, a source filling at least 0.9 of the screen each way, and a visit running both before and after that event's window scan. There is no time debounce.
 
 Instagram is filtered by view ID only, not by height. Facebook needs all of: its package, a Facebook visit in progress, a nearly full screen source (at least 0.75 of screen height), class `androidx.recyclerview.widget.RecyclerView`, and its literal view ID.
 
@@ -120,6 +123,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on both Insta
 - A swipe may send no position, so counts can read slightly low.
 - A half swipe on TikTok's first video can add 1.
 - YouTube Shorts starts at 0 on a new visit, so returning within 60 s counts low. A jump ahead within a visit counts everything between.
+- Spotlight relies on a view with no ID, so an app update could break it. Fast swiping may count twice; not yet checked.
 - A swipe onto a TikTok LIVE may be missed, [issue #40](https://github.com/Masonwindu77/Scrolless/issues/40).
 
 ---
@@ -159,7 +163,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
 - "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
 - One total across every counted app, read from `reel_counts` for today's date. A newly counted app joins it (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
-- Apps that aren't counted (Snapchat, other TikTok and YouTube packages, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33), after the counter in issue #39.
+- Apps that aren't counted (other TikTok and YouTube packages, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. What they should do is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33).
 - The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.

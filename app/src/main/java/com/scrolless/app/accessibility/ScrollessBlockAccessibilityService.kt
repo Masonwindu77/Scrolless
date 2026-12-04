@@ -429,6 +429,32 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             return
         }
 
+        val swappedPlayer = contentSwapIn(event)
+        trackScreen(event)
+        swappedPlayer?.takeIf(reelDetector::isVisiting)?.let(::countReel)
+    }
+
+    private fun contentSwapIn(event: AccessibilityEvent): BlockableApp? {
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return null
+        val packageName = event.packageName?.toString()
+        val className = event.className?.toString()
+        val descriptionChanged = event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION != 0
+        if (!reelDetector.mayBeContentSwap(packageName, className, descriptionChanged)) return null
+        val source = event.source ?: return null
+        val bounds = Rect().also(source::getBoundsInScreen)
+        return reelDetector.onContentSwap(
+            ContentChangeSignal(
+                packageName = packageName,
+                className = className,
+                viewId = source.viewIdResourceName,
+                widthFraction = bounds.width().toFloat() / resources.displayMetrics.widthPixels,
+                heightFraction = bounds.height().toFloat() / resources.displayMetrics.heightPixels,
+                descriptionChanged = descriptionChanged,
+            ),
+        )
+    }
+
+    private fun trackScreen(event: AccessibilityEvent) {
         // TYPE_WINDOW_STATE_CHANGED also triggers for dialogs, popups, and keyboards.
         // Only record components ending in "Activity" so transient UI does not overwrite the active screen.
         val className = event.className?.toString()
