@@ -142,6 +142,54 @@ class ReelBoundaryDetectorTest {
         assertNull(scroll(tiktok(1_000)))
     }
 
+    private fun droppedTikTokVisit(vararg scrolledTo: Int) {
+        detector.onVisitStarted(BlockableApp.TIKTOK, 0L)
+        scrolledTo.forEach { scroll(tiktok(it)) }
+        detector.onVisitEnded(BlockableApp.TIKTOK, 10_000L)
+    }
+
+    @Test
+    fun `tiktok counts a swipe that arrives while the visit is briefly dropped`() {
+        droppedTikTokVisit(1_000)
+        assertNull(scroll(tiktok(2_000), atMillis = 10_300L))
+
+        assertTrue(detector.onVisitStarted(BlockableApp.TIKTOK, 10_500L))
+        assertNull(scroll(tiktok(2_000), atMillis = 10_600L))
+    }
+
+    @Test
+    fun `tiktok does not recount a seen page scrolled to while dropped`() {
+        droppedTikTokVisit(1_000, 2_000)
+        scroll(tiktok(1_000), atMillis = 10_300L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.TIKTOK, 10_500L))
+    }
+
+    @Test
+    fun `tiktok ignores the first position scrolled to while dropped`() {
+        droppedTikTokVisit()
+        scroll(tiktok(0), atMillis = 10_300L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.TIKTOK, 10_500L))
+    }
+
+    @Test
+    fun `tiktok drops a swipe held longer than two seconds`() {
+        droppedTikTokVisit(1_000)
+        scroll(tiktok(2_000), atMillis = 10_300L)
+
+        assertFalse(detector.onVisitStarted(BlockableApp.TIKTOK, 12_301L))
+    }
+
+    @Test
+    fun `tiktok counts only the opening video in a new visit after a held swipe`() {
+        droppedTikTokVisit(1_000)
+        scroll(tiktok(2_000), atMillis = 80_000L)
+
+        assertTrue(detector.onVisitStarted(BlockableApp.TIKTOK, 80_500L))
+        assertEquals(BlockableApp.TIKTOK, scroll(tiktok(3_000), atMillis = 80_600L))
+    }
+
     private fun read(position: Int) = detector.onPagePosition(BlockableApp.SHORTS, position)
 
     @Test

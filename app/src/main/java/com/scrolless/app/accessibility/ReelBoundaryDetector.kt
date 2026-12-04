@@ -50,6 +50,11 @@ internal class ReelBoundaryDetector {
         var current: Int? = null
         var heldPosition: Int? = null
         var heldAtMillis = 0L
+
+        fun addFromFirstPosition(position: Int): Boolean {
+            val first = firstPosition ?: position.also { firstPosition = it }
+            return position >= first && seen.add(position)
+        }
     }
 
     private val visits = COUNTED_PACKAGES.keys.associateWith { Visit() }
@@ -70,7 +75,11 @@ internal class ReelBoundaryDetector {
 
         val held = visit.heldPosition?.takeIf { nowMillis - visit.heldAtMillis <= HOLD_MILLIS }
         visit.heldPosition = null
-        return if (app != BlockableApp.REELS) !resumed else held != null && visit.seen.add(held)
+        return when {
+            app == BlockableApp.REELS -> held != null && visit.seen.add(held)
+            !resumed -> true
+            else -> held != null && held > 0 && visit.addFromFirstPosition(held)
+        }
     }
 
     /** Returns the app that just showed a new reel, or null if this scroll doesn't add one. */
@@ -78,17 +87,14 @@ internal class ReelBoundaryDetector {
         val (app, position) = pagerPosition(signal) ?: return null
         val visit = visits.getValue(app)
         if (!visit.active) {
-            if (app == BlockableApp.REELS) {
+            if (app == BlockableApp.REELS || app == BlockableApp.TIKTOK) {
                 visit.heldPosition = position
                 visit.heldAtMillis = nowMillis
             }
             return null
         }
-        if (app != BlockableApp.REELS) {
-            val firstPosition = visit.firstPosition ?: position.also { visit.firstPosition = it }
-            if (position < firstPosition) return null
-        }
-        return app.takeIf { visit.seen.add(position) }
+        val isNew = if (app == BlockableApp.REELS) visit.seen.add(position) else visit.addFromFirstPosition(position)
+        return app.takeIf { isNew }
     }
 
     fun onPagePosition(app: BlockableApp, position: Int): Int {
