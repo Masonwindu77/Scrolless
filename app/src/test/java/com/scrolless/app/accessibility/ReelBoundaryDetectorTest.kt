@@ -80,20 +80,22 @@ class ReelBoundaryDetectorTest {
 
     @Test
     fun `apps without a signal are never counted`() {
-        assertFalse(detector.onVisitStarted(BlockableApp.SHORTS, 0L))
+        assertFalse(detector.onVisitStarted(BlockableApp.SNAPCHAT, 0L))
         assertFalse(detector.onVisitStarted(BlockableApp.INSTAGRAM_LITE, 0L))
         assertNull(scroll(instagram(1, packageName = "com.google.android.youtube")))
     }
 
     @Test
-    fun `only instagram, facebook and the main tiktok app are counted`() {
+    fun `only instagram, facebook and the main tiktok and youtube apps are counted`() {
         assertTrue(detector.countsReels(resolved(BlockableApp.REELS, "com.instagram.android")))
         assertTrue(detector.countsReels(resolved(BlockableApp.FACEBOOK, "com.facebook.katana")))
         assertTrue(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.zhiliaoapp.musically")))
         assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.ss.android.ugc.trill")))
         assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK, "com.ss.android.ugc.aweme")))
         assertFalse(detector.countsReels(resolved(BlockableApp.TIKTOK_LITE, "com.zhiliaoapp.musically.go")))
-        assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.youtube")))
+        assertTrue(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.youtube")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "com.google.android.apps.youtube.kids")))
+        assertFalse(detector.countsReels(resolved(BlockableApp.SHORTS, "app.revanced.android.youtube")))
         assertFalse(detector.countsReels(resolved(BlockableApp.SNAPCHAT, "com.snapchat.android")))
         assertFalse(detector.countsReels(resolved(BlockableApp.INSTAGRAM_LITE, "com.instagram.lite")))
         assertFalse(detector.countsReels(resolved(BlockableApp.FACEBOOK_LITE, "com.facebook.lite")))
@@ -138,6 +140,70 @@ class ReelBoundaryDetectorTest {
 
         assertFalse(detector.onVisitStarted(BlockableApp.TIKTOK, 20_000L))
         assertNull(scroll(tiktok(1_000)))
+    }
+
+    private fun read(position: Int) = detector.onPagePosition(BlockableApp.SHORTS, position)
+
+    @Test
+    fun `shorts counts the first read and each new position once`() {
+        assertFalse("the first short is counted by its read", detector.onVisitStarted(BlockableApp.SHORTS, 0L))
+
+        assertEquals(1, read(0))
+        assertEquals(0, read(0))
+        assertEquals(1, read(1))
+        assertEquals("swipe back", 0, read(0))
+        assertEquals("and forward again", 0, read(1))
+    }
+
+    @Test
+    fun `shorts counts every video a skipped read passed`() {
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+        read(5)
+
+        assertEquals(2, read(7))
+    }
+
+    @Test
+    fun `shorts opened at a later position counts one`() {
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+
+        assertEquals(1, read(8))
+        assertEquals("below the first position read", 0, read(7))
+        assertEquals(0, read(8))
+        assertEquals(1, read(9))
+    }
+
+    @Test
+    fun `shorts reads outside a visit count nothing`() {
+        assertEquals(0, read(0))
+
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+
+        assertEquals(1, read(0))
+    }
+
+    @Test
+    fun `shorts resumed within a minute keeps what was seen without filling the gap`() {
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+        read(0)
+        read(1)
+        detector.onVisitEnded(BlockableApp.SHORTS, 10_000L)
+        detector.onVisitStarted(BlockableApp.SHORTS, 20_000L)
+
+        assertEquals(0, read(1))
+        detector.onVisitEnded(BlockableApp.SHORTS, 30_000L)
+        detector.onVisitStarted(BlockableApp.SHORTS, 40_000L)
+        assertEquals(1, read(6))
+    }
+
+    @Test
+    fun `shorts after more than a minute starts fresh`() {
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+        read(0)
+        detector.onVisitEnded(BlockableApp.SHORTS, 10_000L)
+        detector.onVisitStarted(BlockableApp.SHORTS, 70_001L)
+
+        assertEquals(1, read(0))
     }
 
     @Test
