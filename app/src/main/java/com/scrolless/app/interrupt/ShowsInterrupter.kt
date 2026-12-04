@@ -21,4 +21,10 @@ import com.scrolless.app.core.model.BlockableApp
 /** Whether a block that sends the user back shows the wheel instead of the plain message. */
 internal fun showsInterrupter(app: BlockableApp, isStories: Boolean): Boolean = !isStories && app in APPS_WITH_WHEEL
 
+internal fun wheelDelayMillis(app: BlockableApp): Long = if (app in APPS_WITH_SLOW_BACK) SLOW_BACK_MILLIS else 0L
+
+private const val SLOW_BACK_MILLIS = 1_000L
+
+private val APPS_WITH_SLOW_BACK = setOf(BlockableApp.SHORTS, BlockableApp.SNAPCHAT)
+
 private val APPS_WITH_WHEEL = setOf(BlockableApp.REELS, BlockableApp.FACEBOOK, BlockableApp.SHORTS, BlockableApp.SNAPCHAT)

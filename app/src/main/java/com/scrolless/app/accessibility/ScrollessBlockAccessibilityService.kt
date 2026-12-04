@@ -44,6 +44,7 @@ import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.interrupt.InterruptActivity
 import com.scrolless.app.interrupt.offeredItems
 import com.scrolless.app.interrupt.showsInterrupter
+import com.scrolless.app.interrupt.wheelDelayMillis
 import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
@@ -57,6 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -806,7 +808,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 performGlobalAction(action.action)
                 when {
                     userChoseToLeave -> recheckAfterLeaving(session)
-                    offersWheel(session) -> showInterrupter(session)
+
+                    offersWheel(session) -> {
+                        delay(wheelDelayMillis(session.app.app))
+                        showInterrupter(session)
+                    }
+
                     else -> showBlockedNotice(session)
                 }
             }

@@ -182,6 +182,7 @@ Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time
 - The wheel shows for Instagram reels, Facebook reels, YouTube Shorts and Spotlight. Stories and uncounted apps keep the blocked message, and TikTok keeps its cover.
 - It shows when the user tries to keep going: swiping after **After this reel**, or opening reels once time is out. Also when time runs out and there is no reel to finish. Not after **Leave now**.
 - It replaces the blocked message there, with the reason at the top.
+- On YouTube Shorts and Spotlight it opens 1 s after Back, so Back can finish first.
 - There is no option to keep watching: no extra reels, no snooze.
 - Spin again is allowed twice.
 - Interrupters are short, generic and need little effort. Prefer ones with research behind them. The user can add their own.

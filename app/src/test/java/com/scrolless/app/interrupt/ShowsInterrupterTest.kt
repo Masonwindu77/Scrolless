@@ -17,6 +17,7 @@
 package com.scrolless.app.interrupt
 
 import com.scrolless.app.core.model.BlockableApp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,6 +34,14 @@ class ShowsInterrupterTest {
     @Test
     fun `other apps do not`() {
         (BlockableApp.entries - reelApps).forEach { assertFalse(it.name, showsInterrupter(it, isStories = false)) }
+    }
+
+    @Test
+    fun `the wheel waits for back to finish on shorts and spotlight`() {
+        assertEquals(1_000L, wheelDelayMillis(BlockableApp.SHORTS))
+        assertEquals(1_000L, wheelDelayMillis(BlockableApp.SNAPCHAT))
+        assertEquals(0L, wheelDelayMillis(BlockableApp.REELS))
+        assertEquals(0L, wheelDelayMillis(BlockableApp.FACEBOOK))
     }
 
     @Test
