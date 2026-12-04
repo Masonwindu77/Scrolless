@@ -44,6 +44,7 @@ import com.scrolless.app.debug.DebugOverlayConfig
 import com.scrolless.app.interrupt.InterruptActivity
 import com.scrolless.app.interrupt.offeredItems
 import com.scrolless.app.interrupt.showsInterrupter
+import com.scrolless.app.interrupt.wheelDelayMillis
 import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.TimerOverlayManager
@@ -57,6 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -431,7 +433,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
         val swappedPlayer = contentSwapIn(event)
         trackScreen(event)
-        swappedPlayer?.takeIf(reelDetector::isVisiting)?.let(::countReel)
+        swappedPlayer?.takeIf(reelDetector::isVisiting)?.let { if (!kickOutIfWaiting(it)) countReel(it) }
     }
 
     private fun contentSwapIn(event: AccessibilityEvent): BlockableApp? {
@@ -536,7 +538,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             reelDetector.onVisitEnded(app, now)
         } else {
             if (reelDetector.onVisitStarted(app, now)) countReel(app)
-            session.content.pagePosition?.let { position -> repeat(reelDetector.onPagePosition(app, position)) { countReel(app) } }
+            session.content.pagePosition?.let { position ->
+                val leftReel = reelDetector.leavesPosition(app, position)
+                val newReels = reelDetector.onPagePosition(app, position)
+                if (leftReel && kickOutIfWaiting(app)) return
+                repeat(newReels) { countReel(app) }
+            }
         }
     }
 
@@ -759,7 +766,11 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             app = session.app.app,
             isStories = session.content.isStories,
             // Content still being checked on entry has no reel to finish.
-            enabled = currentFinishCurrentReel && session.entryAllowed && !isBlockingSuppressed && canSeeSwipes(session),
+            enabled = currentFinishCurrentReel &&
+                session.entryAllowed &&
+                !isBlockingSuppressed &&
+                reelDetector.countsReels(session.app) &&
+                canSeeSwipes(session),
             nowMillis = System.currentTimeMillis(),
         )
         if (waits) {
@@ -797,7 +808,12 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 performGlobalAction(action.action)
                 when {
                     userChoseToLeave -> recheckAfterLeaving(session)
-                    showsInterrupter(session.app.app, session.content.isStories) -> showInterrupter(session)
+
+                    offersWheel(session) -> {
+                        delay(wheelDelayMillis(session.app.app))
+                        showInterrupter(session)
+                    }
+
                     else -> showBlockedNotice(session)
                 }
             }
@@ -842,6 +858,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private suspend fun blockReason(session: ContentSession): String =
         blockedMessage(this, loadTimerConfig(), session.startedAtMillis, System.currentTimeMillis())
+
+    private fun offersWheel(session: ContentSession): Boolean =
+        reelDetector.countsReels(session.app) && showsInterrupter(session.app.app, session.content.isStories)
 
     /** Offers something else to do, with the reason for the block above it. */
     private suspend fun showInterrupter(session: ContentSession) {

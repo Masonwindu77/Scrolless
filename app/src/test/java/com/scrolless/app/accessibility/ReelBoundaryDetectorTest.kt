@@ -258,6 +258,26 @@ class ReelBoundaryDetectorTest {
     }
 
     @Test
+    fun `a different shorts position leaves the current one, in either direction`() {
+        detector.onVisitStarted(BlockableApp.SHORTS, 0L)
+        assertFalse("the first read is the opening short", detector.leavesPosition(BlockableApp.SHORTS, 3))
+        read(3)
+
+        assertFalse(detector.leavesPosition(BlockableApp.SHORTS, 3))
+        assertTrue(detector.leavesPosition(BlockableApp.SHORTS, 4))
+        assertTrue(detector.leavesPosition(BlockableApp.SHORTS, 2))
+
+        detector.onVisitEnded(BlockableApp.SHORTS, 1_000L)
+        assertFalse(detector.leavesPosition(BlockableApp.SHORTS, 4))
+    }
+
+    @Test
+    fun `spotlight swipes can't be seen in a short window`() {
+        assertFalse(detector.canSeeSwipes(BlockableApp.SNAPCHAT, windowHeightFraction = 0.5f))
+        assertTrue(detector.canSeeSwipes(BlockableApp.SNAPCHAT, windowHeightFraction = 1f))
+    }
+
+    @Test
     fun `only scrolls that can carry a position are read`() {
         val pager = "androidx.viewpager.widget.ViewPager"
         assertTrue(detector.mayReportPosition("com.instagram.android", pager, 0))
