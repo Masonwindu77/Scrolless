@@ -11,7 +11,7 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, counts checked on the owner's phone |
-| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
+| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
 
 Everything marked done or built above is merged into `main`. Start new work from `main`.
@@ -135,7 +135,7 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on each count
 ### Decisions (owner approved)
 
 - Every counted app gets the grace period (see Phase 1 scope), because it has a swipe signal. Stories, Lite apps and uncounted packages block at once.
-- Any swipe away from the current reel triggers the kick-out, backwards or forwards. There is no time limit: a reel left looping stays until the user swipes.
+- Any swipe away from the current reel triggers the kick-out, backwards or forwards. Waiting never ends in a block on its own. In case the swipe signal broke ([issue #23](https://github.com/Masonwindu77/Scrolless/issues/23)), the app asks "Still watching the same reel?": 5 minutes after time runs out, or on YouTube Shorts after 60 s without reading the Short's position. **Yes** asks again 5 minutes later; **No, I've swiped** blocks. A swipe or leaving the reels ends the wait and closes the question (owner approved).
 - The swipe that gets you kicked out is not counted.
 - Leaving the reel while armed ends the grace period. Coming back blocks at once.
 - The reel-count limit came later, see 2d.
@@ -157,6 +157,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 ### 2c. Prompts
 `BlockCardOverlayManager.kt` draws both. The new strings are English only.
 - "Time's up." with **Leave now** and **After this reel**, shown on arming.
+- "Still watching the same reel?" with **Yes** and **No, I've swiped**, shown while waiting for a swipe that hasn't been seen (see the decisions above).
 - After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; counted apps that send the user back show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
 
 ### 2d. Reel-count limit ([issue #16](https://github.com/Masonwindu77/Scrolless/issues/16))
@@ -169,7 +170,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 
 **Done when:** the limit hits mid-reel, the reel keeps playing, and the next swipe exits.
 
-Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits with nothing shown after; opening reels again shows the wheel; a pause clears the pop-up; turning the setting off blocks at once. Repeat on YouTube Shorts and Spotlight. On TikTok, the swipe covers the video. Opening comments on Spotlight must not kick out.
+Check on a phone, on both Instagram and Facebook, with Daily Limit and with Time Interval: the pop-up appears and stays; **After this reel** leaves it playing; a swipe forward or back exits and adds nothing to the count; **Leave now** exits with nothing shown after; opening reels again shows the wheel; a pause clears the pop-up; turning the setting off blocks at once. Repeat on YouTube Shorts and Spotlight. On TikTok, the swipe covers the video. Opening comments on Spotlight must not kick out. After **After this reel**, leave an Instagram reel for 5 minutes: the question appears, **Yes** keeps playing and asks again 5 minutes later, **No, I've swiped** blocks and shows the wheel, and leaving the app closes the question. A looping Short whose position can be read is never asked about.
 
 ---
 
