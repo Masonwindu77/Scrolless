@@ -86,12 +86,11 @@ object DataDiModule {
             ).fallbackToDestructiveMigration(true) // Not recommended but for now it shouldn't matter
             .fallbackToDestructiveMigrationOnDowngrade(true).addCallback(
                 object : RoomDatabase.Callback() {
-                    override fun onCreate(db: SupportSQLiteDatabase) {
-                        super.onCreate(db)
-                        // Insert default user settings row
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        super.onOpen(db)
                         db.execSQL(
                             """
-                        INSERT INTO user_settings (id, active_block_option, daily_limit,
+                        INSERT OR IGNORE INTO user_settings (id, active_block_option, daily_limit,
                                                    interval_allowance, interval_length,
                                                    interval_window_start_at, interval_usage,
                                                    timer_overlay_enabled,
