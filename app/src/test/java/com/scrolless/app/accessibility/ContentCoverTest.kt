@@ -49,6 +49,17 @@ class ContentCoverTest {
     }
 
     @Test
+    fun `Instagram covers its feed without becoming a cover app`() {
+        BlockableApp.entries.forEach { app ->
+            if (app == BlockableApp.REELS) {
+                assertSame(InstagramFeedScreenDetector, app.feedDetector)
+            } else {
+                assertNull(app.feedDetector)
+            }
+        }
+    }
+
+    @Test
     fun `a detected region overrides the app default only on that screen`() {
         // Synthetic content, not a newly registered app detector.
         val app = ResolvedBlockableApp(BlockableApp.SNAPCHAT, "com.snapchat.android")
@@ -95,6 +106,7 @@ class ContentCoverTest {
     fun `backend changes recreate the view while geometry changes only resize or reattach it`() {
         assertFalse(cover.copy(target = ContentCoverTarget.Screen(bounds)).canReuseView(cover))
         assertTrue(cover.canReuseView(cover))
+        assertFalse(cover.copy(passThroughTouches = true).canReuseView(cover))
         assertTrue(cover.copy(target = ContentCoverTarget.Window(15, 1, bounds.copy(right = 900))).canReuseView(cover))
     }
 

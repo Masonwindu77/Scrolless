@@ -28,6 +28,9 @@ internal data class ContentBounds(val left: Int, val top: Int, val right: Int, v
     operator fun contains(other: ContentBounds): Boolean =
         other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
 
+    fun intersect(other: ContentBounds): ContentBounds =
+        ContentBounds(maxOf(left, other.left), maxOf(top, other.top), minOf(right, other.right), minOf(bottom, other.bottom))
+
     /**
      * Checks whether this control sits below [player] and within its horizontal edges.
      * Allows a gap up to the control's own height so spacing scales with the UI instead of relying

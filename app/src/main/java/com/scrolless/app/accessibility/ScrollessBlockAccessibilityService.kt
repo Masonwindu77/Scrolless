@@ -21,6 +21,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -47,6 +48,7 @@ import com.scrolless.app.interrupt.showsInterrupter
 import com.scrolless.app.interrupt.wheelDelayMillis
 import com.scrolless.app.ui.overlay.BlockCardOverlayManager
 import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
+import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDateTime
@@ -189,6 +191,32 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             includeStories = { currentIncludeStories },
             currentActivity = { currentActivity },
         )
+    }
+
+    private val feedHider by lazy {
+        FeedHider(
+            scope = serviceScope,
+            screen = object : FeedCoverScreen {
+                override fun show(cover: ContentCover) = blockedContentOverlayManager.show(cover)
+
+                override fun hide() = blockedContentOverlayManager.hide()
+
+                override fun onScroll(deltaY: Int, eventTime: Long) = blockedContentOverlayManager.onFeedScroll(deltaY, eventTime)
+
+                override fun stopScroll() = blockedContentOverlayManager.stopFeedScroll()
+            },
+            checkTimeUp = { powerManager.isInteractive && !isPauseActive() && blockingManager.shouldBlockContent() },
+            scanFor = ::feedScan,
+            onTimeUpChanged = ::refreshServiceConfig,
+        )
+    }
+
+    private fun syncFeed() = feedHider.watch(currentForegroundBrainRotApp?.takeIf { contentSession == null && it.app.feedDetector != null })
+
+    private fun feedScan(app: ResolvedBlockableApp, shown: ContentCover?): () -> ContentCover? {
+        val windowAttached = isWindowAttachedCoverAllowed
+        val scanner = ContentScanner(this, { windowAttached }, { false }, { false })
+        return { scanner.findFeedCover(app, shown) }
     }
 
     /**
@@ -429,11 +457,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         // a swipe produces many of them and each scan walks the whole window tree.
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             onReelScroll(event)
+            onFeedScroll(event)
             return
         }
 
         val swappedPlayer = contentSwapIn(event)
         trackScreen(event)
+        if (event.packageName?.toString() == currentForegroundBrainRotApp?.packageId) feedHider.onContentChanged()
         swappedPlayer?.takeIf(reelDetector::isVisiting)?.let { if (!kickOutIfWaiting(it)) countReel(it) }
     }
 
@@ -520,6 +550,14 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         newReelOf?.let(::countReel)
     }
 
+    private fun onFeedScroll(event: AccessibilityEvent) {
+        val app = currentForegroundBrainRotApp ?: return
+        if (!feedHider.isTimeUp || event.packageName?.toString() != app.packageId) return
+        val isFeedList = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            event.source?.viewIdResourceName == app.app.feedDetector?.scrollViewId
+        if (isFeedList) feedHider.onScroll(event.scrollDeltaY, event.eventTime) else feedHider.onContentChanged()
+    }
+
     /** Blocks if time ran out earlier and this swipe leaves the reel the user was allowed to finish. */
     private fun kickOutIfWaiting(app: BlockableApp): Boolean {
         val session = viewingSession ?: return false
@@ -575,6 +613,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
 
         currentForegroundBrainRotApp = nextApp
+        syncFeed()
         refreshServiceConfig()
     }
 
@@ -629,6 +668,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
      * Starts periodic limit checks and displays the timer overlay if enabled.
      */
     private fun onBlockedContentEntered() {
+        syncFeed()
         val session = viewingSession ?: return
         Timber.d("Entered blocked content at %d (app=%s, paused=%b)", session.startedAtMillis, session.app, isPauseActive())
 
@@ -733,6 +773,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 blockedContentOverlayManager.hide()
             }
         }
+        if (!appLeft) syncFeed()
         refreshServiceConfig()
         if (finished == null) return // A covered player already finished its viewing session.
         timerOverlayManager.hide(finished.startedAtMillis, finished.endedAtMillis)
@@ -984,7 +1025,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         val info = serviceInfo ?: return
 
         // Do not delay Home/app-switching events while covered, or the old screen cover can linger.
-        info.notificationTimeout = if (contentSession?.isCovered == true) 0L else DEFAULT_NOTIFICATION_TIMEOUT_MS
+        val followsScreen = contentSession?.isCovered == true || feedHider.isTimeUp
+        info.notificationTimeout = if (followsScreen) 0L else DEFAULT_NOTIFICATION_TIMEOUT_MS
 
         if (listenToAll) {
             info.packageNames = null // Listen to all
