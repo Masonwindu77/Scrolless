@@ -98,6 +98,8 @@ To probe another app, restore the logger and follow [phase-0-plan.md](phase-0-pl
 
 TikTok is filtered by package and view ID, and a position counts only when `scrollY` is a whole number of pager heights. Covering a TikTok video ends the visit.
 
+A LIVE in the TikTok feed counts toward time limits and as a reel (owner approved, [issue #40](https://github.com/Masonwindu77/Scrolless/issues/40)). It is detected by `tv_live_nickname` or `tv_live_tips` inside the innermost `viewpager`, which is also the area covered. A swipe that arrives while the visit is briefly dropped is held for 2 s and counted when the visit resumes.
+
 YouTube Shorts is read from the screen during the window scan, from the page that fills at least 0.9 of the height of `reel_recycler`. A read that skipped videos counts each one passed.
 
 Spotlight has no position, so every flagged change during a visit counts, swipes back included (an exception to rule 1, owner approved). It needs all of: package, class, no view ID, a source filling at least 0.9 of the screen each way, and a visit running both before and after that event's window scan. There is no time debounce.
@@ -124,7 +126,8 @@ Check after changing any of this: 20 swiped reels show as 20 (±1) on each count
 - A half swipe on TikTok's first video can add 1, and kicks the user out if time has run out.
 - YouTube Shorts starts at 0 on a new visit, so returning within 60 s counts low. A jump ahead within a visit counts everything between.
 - Spotlight relies on a view with no ID, so an app update could break it. Fast swiping may count twice; not yet checked.
-- A swipe onto a TikTok LIVE may be missed, [issue #40](https://github.com/Masonwindu77/Scrolless/issues/40).
+- Detection of a LIVE in the TikTok feed was built from the view IDs seen as one entered and left the screen. LIVEs come up rarely, so it is not fully checked on a phone, [issue #40](https://github.com/Masonwindu77/Scrolless/issues/40).
+- A TikTok LIVE room (opened by tapping into a LIVE) is not detected or counted on its own, [issue #52](https://github.com/Masonwindu77/Scrolless/issues/52).
 
 ---
 
