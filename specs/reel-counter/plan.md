@@ -257,6 +257,8 @@ Check on a phone, on Instagram, Facebook, YouTube Shorts and Spotlight: the whee
 
 - Videos play while there is time left. Once time is out, or in Block All, each video on Instagram Home is covered. Photos and scrolling stay usable, and touches pass through the cover.
 - Feed videos add no time and no reels (owner approved). They are not a viewing session: `FeedHider.kt` runs only when there is none, and checks once a second whether time is out.
+- Home is recognised by the selected `tab_icon` inside `feed_tab`. Covers are clipped between `action_bar_LinearLayout` and `tab_bar`, which sit over the feed list (`android:id/list`). Video posts are `video_container`.
+- Video lists opened from a profile or elsewhere are not Home and are not covered.
 - `InstagramFeedScreenDetector` is registered as `feedDetector`, not `coverDetector`, so blocking in the full-screen reels viewer is unchanged.
 
 Check on a phone: with time left nothing is covered; once time is out each feed video is covered and stays covered while scrolling; photos, Stories, Search, Inbox and Profile are untouched; a pause or more time uncovers; opening a covered video is blocked as a reel; leaving Instagram leaves no cover behind; the timeline and reel count gain nothing from the feed.

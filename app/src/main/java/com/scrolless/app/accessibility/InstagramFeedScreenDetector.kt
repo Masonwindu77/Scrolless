@@ -23,7 +23,8 @@ import com.scrolless.app.core.model.BlockableApp
 internal object InstagramFeedScreenDetector : ContentCoverDetector {
     override val app = BlockableApp.REELS
     override val scrollViewId = "android:id/list"
-    override val viewIds = setOf("feed_tab", scrollViewId, "clips_viewer_view_pager", "video_container")
+    override val viewIds =
+        setOf("feed_tab", "tab_icon", "tab_bar", "action_bar_LinearLayout", scrollViewId, "clips_viewer_view_pager", "video_container")
     override val passThroughTouches = true
     override val titleRes = R.string.instagram_feed_blocked_title
     override val descriptionRes = R.string.instagram_feed_blocked_description
@@ -37,10 +38,28 @@ internal object InstagramFeedScreenDetector : ContentCoverDetector {
      * video separately so the content between posts remains accessible.
      */
     override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: List<ContentBounds>): List<ContentBounds> {
-        if (nodes.none { it.viewId == "feed_tab" && it.isSelected && it.isVisible && it.bounds.isVisible }) return emptyList()
-        if (nodes.any { it.viewId == "clips_viewer_view_pager" && it.isVisible && it.bounds.isVisible }) return emptyList()
-        return nodes.filter {
-            it.viewId == "video_container" && it.bounds.isVisible && (it.isVisible || it.bounds in activeCoverBounds)
-        }.map { it.bounds }.distinct()
+        if (!isHomeSelected(nodes)) return emptyList()
+        if (nodes.any { it.viewId == "clips_viewer_view_pager" && it.isShown }) return emptyList()
+        val viewport = viewport(nodes)
+        return nodes.filter { it.viewId == "video_container" }
+            .mapNotNull { node ->
+                val bounds = if (viewport == null) node.bounds else node.bounds.intersect(viewport)
+                bounds.takeIf { it.isVisible && (node.isVisible || it in activeCoverBounds) }
+            }.distinct()
+    }
+
+    override fun viewport(nodes: List<ContentCoverNode>): ContentBounds? {
+        val list = super.viewport(nodes) ?: return null
+        val headerBottom = nodes.filter { it.viewId == "action_bar_LinearLayout" && it.isShown }.maxOfOrNull { it.bounds.bottom }
+        val tabBarTop = nodes.filter { it.viewId == "tab_bar" && it.isShown }.minOfOrNull { it.bounds.top }
+        return list.copy(
+            top = maxOf(list.top, headerBottom ?: list.top),
+            bottom = minOf(list.bottom, tabBarTop ?: list.bottom),
+        )
+    }
+
+    private fun isHomeSelected(nodes: List<ContentCoverNode>): Boolean {
+        val homeTab = nodes.firstOrNull { it.viewId == "feed_tab" && it.isShown } ?: return false
+        return homeTab.isSelected || nodes.any { it.viewId == "tab_icon" && it.isSelected && it.isShown && it.bounds in homeTab.bounds }
     }
 }

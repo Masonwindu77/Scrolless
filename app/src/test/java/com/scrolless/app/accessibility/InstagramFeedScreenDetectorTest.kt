@@ -25,6 +25,34 @@ class InstagramFeedScreenDetectorTest {
     private val video = ContentCoverNode("video_container", ContentBounds(0, 287, 1080, 2066), true)
 
     @Test
+    fun `Home is recognised when only the icon inside its tab is selected`() {
+        val tab = home.copy(isSelected = false)
+        val icon = ContentCoverNode("tab_icon", ContentBounds(50, 2200, 150, 2260), true, isSelected = true)
+        assertEquals(listOf(video.bounds), InstagramFeedScreenDetector.coverBounds(listOf(tab, icon, video)))
+        val otherTabsIcon = icon.copy(bounds = ContentBounds(500, 2200, 600, 2260))
+        assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(tab, otherTabsIcon, video)).isEmpty())
+        assertTrue(InstagramFeedScreenDetector.coverBounds(listOf(tab, icon.copy(isSelected = false), video)).isEmpty())
+    }
+
+    @Test
+    fun `covers stop at the header and the tab bar that sit over the feed`() {
+        val list = ContentCoverNode("android:id/list", ContentBounds(0, 100, 1080, 2400), true)
+        val header = ContentCoverNode("action_bar_LinearLayout", ContentBounds(0, 100, 1080, 250), true)
+        val tabBar = ContentCoverNode("tab_bar", ContentBounds(0, 2100, 1080, 2400), true)
+        val screen = listOf(home, list, header, tabBar)
+        val between = ContentBounds(0, 250, 1080, 2100)
+        assertEquals(between, InstagramFeedScreenDetector.viewport(screen))
+
+        val tall = video.copy(bounds = ContentBounds(0, 150, 1080, 2300))
+        assertEquals(listOf(between), InstagramFeedScreenDetector.coverBounds(screen + tall))
+        assertEquals(listOf(between), InstagramFeedScreenDetector.coverBounds(screen + tall.copy(isVisible = false), listOf(between)))
+        val underTabBar = video.copy(bounds = ContentBounds(0, 2150, 1080, 2400))
+        assertTrue(InstagramFeedScreenDetector.coverBounds(screen + underTabBar).isEmpty())
+
+        assertEquals(list.bounds, InstagramFeedScreenDetector.viewport(listOf(home, list)))
+    }
+
+    @Test
     fun `covers the inline video and retains it while occluded`() {
         assertEquals(listOf(video.bounds), InstagramFeedScreenDetector.coverBounds(listOf(home, video)))
         val hidden = video.copy(isVisible = false)

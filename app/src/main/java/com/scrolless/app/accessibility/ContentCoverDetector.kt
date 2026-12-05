@@ -36,6 +36,8 @@ internal interface ContentCoverDetector {
     /** Lets the underlying feed handle touches naturally while its video remains hidden. */
     val passThroughTouches: Boolean get() = false
 
+    fun viewport(nodes: List<ContentCoverNode>): ContentBounds? = nodes.firstOrNull { it.viewId == scrollViewId && it.isShown }?.bounds
+
     /** Title shown on the overlay covering the video. */
     @get:StringRes val titleRes: Int
 
@@ -53,6 +55,8 @@ internal interface ContentCoverDetector {
 
 /** A lightweight view representation (ID, bounds, and visibility) passed to cover detectors. */
 internal data class ContentCoverNode(val viewId: String, val bounds: ContentBounds, val isVisible: Boolean, val isSelected: Boolean = false)
+
+internal val ContentCoverNode.isShown: Boolean get() = isVisible && bounds.isVisible
 
 /** All active cover detectors registered in the app. */
 private val coverDetectors: Map<BlockableApp, ContentCoverDetector> = listOf(

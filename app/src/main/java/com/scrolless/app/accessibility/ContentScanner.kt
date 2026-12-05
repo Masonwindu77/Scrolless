@@ -236,9 +236,7 @@ internal class ContentScanner(
         val observedAt = android.os.SystemClock.uptimeMillis()
         val regions = detector.coverBounds(nodes, activeBounds)
         if (regions.isEmpty()) return null
-        val viewport = nodes.firstOrNull {
-            it.viewId == detector.scrollViewId && it.isVisible && it.bounds.isVisible
-        }?.bounds
+        val viewport = detector.viewport(nodes)
         // Older Android positions covers on the screen. Android 14+ attaches them to an app window.
         val target = if (attachToWindow) {
             val targetWindow = appWindows.roots.keys.firstOrNull { it.id == windowId } ?: return null
