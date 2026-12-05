@@ -52,12 +52,7 @@
     <string name="help_step3_description">Ikka on probleeme\? Aitame hea meelega! Kasuta allolevat nuppu, et võtta meiega ühendust meie GitHubi hoidlas.</string>
     <string name="help_step3_title">Võta ühendust toega</string>
     <string name="icons8_attribution">Ikoonid pakub Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Vaatamisaeg</string>
-    <string name="interval_timer_card_break_chip">Blokeeringu pikkus</string>
     <string name="interval_timer_card_edit">Muuda ajakava</string>
-    <string name="interval_timer_card_set_schedule">Sea ajakava</string>
-    <string name="interval_timer_card_summary">Vaata kuni %1$s iga %2$s järel</string>
-    <string name="interval_timer_card_summary_empty">Sea oma esimene ajakava, et blokeeringuperioodid ja vaatamisaeg vahelduksid.</string>
     <string name="interval_timer_dialog_allowance_description">Kui kaua saad blokeeringuperioodide vahel lühivideoid vaadata.</string>
     <string name="interval_timer_dialog_allowance_label">Lubatud vaatamisaeg</string>
     <string name="interval_timer_dialog_break_description">Scrolless hoiab toetatud rakendused kogu blokeeringuperioodi vältel blokeerituna, seejärel saad jälle vaadata.</string>

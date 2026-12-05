@@ -52,12 +52,7 @@
     <string name="help_step3_description">Har du fortfarande problem\? Vi är här för att hjälpa till! Använd knappen nedan för att kontakta oss på vårt GitHub-repo.</string>
     <string name="help_step3_title">Kontakta support</string>
     <string name="icons8_attribution">Ikoner tillhandahålls av Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Tittartid</string>
-    <string name="interval_timer_card_break_chip">Blockeringstid</string>
     <string name="interval_timer_card_edit">Redigera schema</string>
-    <string name="interval_timer_card_set_schedule">Ställ in schema</string>
-    <string name="interval_timer_card_summary">Titta upp till %1$s var %2$s</string>
-    <string name="interval_timer_card_summary_empty">Ställ in ditt första schema för att växla mellan blockeringsperioder och tittartid.</string>
     <string name="interval_timer_dialog_allowance_description">Hur länge du kan titta på korta videor mellan blockeringsperioderna.</string>
     <string name="interval_timer_dialog_allowance_label">Tillåten tittartid</string>
     <string name="interval_timer_dialog_break_description">Scrolless håller appar som stöds blockerade så här länge och låter dig sedan titta igen.</string>

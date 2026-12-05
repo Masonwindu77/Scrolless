@@ -20,15 +20,24 @@ import android.content.Context
 import com.scrolless.app.R
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
+import com.scrolless.app.core.model.reachedLimits
 import com.scrolless.app.designsystem.util.formatMinutes
 
 /**
- * What to tell the user after blocking them. [config] is null when the settings couldn't be read.
- * The viewing that was just blocked may not be saved yet, so it is added before working out when an
- * interval resets.
+ * What to tell the user after blocking them, naming the limit that keeps them blocked longest. [config]
+ * is null when the settings couldn't be read. The viewing that was just blocked must not be saved yet.
  */
-internal fun blockedMessage(context: Context, config: BlockingConfig?, viewingStartedAtMillis: Long, nowMillis: Long): String =
-    when (config?.activeOption) {
+internal fun blockedMessage(
+    context: Context,
+    config: BlockingConfig?,
+    dailyUsageMillis: Long,
+    reelsToday: Int,
+    reelsCounted: Boolean,
+    viewingStartedAtMillis: Long,
+    nowMillis: Long,
+): String {
+    val reached = config?.reachedLimits(dailyUsageMillis, reelsToday, reelsCounted, viewingStartedAtMillis, nowMillis)
+    return when (reached?.firstOrNull()) {
         BlockOption.DailyLimit -> context.getString(R.string.blocked_message_daily_limit)
 
         BlockOption.ReelLimit -> context.getString(R.string.blocked_message_reel_limit)
@@ -42,5 +51,6 @@ internal fun blockedMessage(context: Context, config: BlockingConfig?, viewingSt
             context.getString(R.string.blocked_message_interval, minutesRoundedUp.formatMinutes())
         }
 
-        else -> context.getString(R.string.blocked_message_default)
+        BlockOption.BlockAll, null -> context.getString(R.string.blocked_message_default)
     }
+}

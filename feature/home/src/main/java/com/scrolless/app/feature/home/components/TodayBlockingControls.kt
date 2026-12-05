@@ -18,27 +18,22 @@ package com.scrolless.app.feature.home.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,12 +42,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -75,20 +67,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -96,11 +84,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,29 +98,17 @@ import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.rememberHapticHelper
 import com.scrolless.app.designsystem.util.toCountdownLabel
-import com.scrolless.app.designsystem.util.toIntervalLabel
 import com.scrolless.app.feature.home.HomeUiState
 import com.scrolless.app.feature.home.R
 import kotlin.math.min
 import kotlin.math.roundToInt
 import timber.log.Timber
 
-// A selected feature button's corner radius. The Daily Limit tab, flares included, stays on the flat part
-// of its button's bottom edge, off the curved corners
 private val FEATURE_BUTTON_SELECTED_CORNER = 24.dp
 private val CONFIG_TAB_HEIGHT = 40.dp
 private val CONFIG_TAB_FLARE_RADIUS = 8.dp
 private val CONFIG_TAB_CORNER_RADIUS = 16.dp
 private val CONFIG_TAB_OVERLAP = 2.dp
-private val INTERVAL_POINTER_WIDTH = 28.dp
-private val INTERVAL_POINTER_HEIGHT = 14.dp
-
-// How much later each item in the Interval card starts settling in, as a share of the card's entrance
-private const val ENTRANCE_STAGGER = 0.15f
-private val ENTRANCE_LIFT = 12.dp
-
-// How far the Interval card's surface leans towards the selected button's colour, from 0 (neutral) to 1
-private const val INTERVAL_CARD_TINT = 0.35f
 
 @Composable
 fun TodayBlockingControls(
@@ -142,7 +116,7 @@ fun TodayBlockingControls(
     isBlockingActive: Boolean,
     isPauseActive: Boolean,
     pauseRemainingMillis: Long,
-    onBlockOptionSelected: (BlockOption) -> Unit,
+    onLimitToggled: (BlockOption, Boolean) -> Unit,
     onConfigureDailyLimit: () -> Unit,
     onIntervalTimerClick: () -> Unit,
     onIntervalTimerEdit: () -> Unit,
@@ -176,55 +150,37 @@ fun TodayBlockingControls(
             .animateContentSize(animationSpec = motionScheme.defaultSpatialSpec()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        fun toggle(limit: BlockOption) {
+            val turnOn = limit !in uiState.enabledLimits
+            hapticFeedback.playToggle(turnOn)
+            Timber.i("%s clicked -> on=%s", limit, turnOn)
+            onLimitToggled(limit, turnOn)
+        }
+
         FeatureButtonsRow(
-            selectedOption = uiState.blockOption,
-            onBlockAllClick = {
-                val isSelected = uiState.blockOption == BlockOption.BlockAll
-                hapticFeedback.playToggle(!isSelected)
-                val newOption = if (isSelected) {
-                    BlockOption.NothingSelected
-                } else {
-                    BlockOption.BlockAll
-                }
-                Timber.i("BlockAll clicked -> newOption=%s (prev=%s)", newOption, uiState.blockOption)
-                onBlockOptionSelected(newOption)
-            },
+            enabledLimits = uiState.enabledLimits,
+            onBlockAllClick = { toggle(BlockOption.BlockAll) },
             onDailyLimitClick = {
-                val isSelected = uiState.blockOption == BlockOption.DailyLimit
-                hapticFeedback.playToggle(!isSelected)
-                if (uiState.settings.dailyLimitMillis == 0L && !isSelected) {
+                if (BlockOption.DailyLimit !in uiState.enabledLimits && uiState.settings.dailyLimitMillis == 0L) {
+                    hapticFeedback.playToggle(true)
                     Timber.d("DailyLimit clicked -> open TimeLimitDialog (no limit set)")
                     onConfigureDailyLimit()
                 } else {
-                    val newOption = if (isSelected) {
-                        BlockOption.NothingSelected
-                    } else {
-                        BlockOption.DailyLimit
-                    }
-                    Timber.i("DailyLimit clicked -> newOption=%s (prev=%s)", newOption, uiState.blockOption)
-                    onBlockOptionSelected(newOption)
+                    toggle(BlockOption.DailyLimit)
                 }
             },
             onIntervalTimerClick = {
-                val isSelected = uiState.blockOption == BlockOption.IntervalTimer
-                hapticFeedback.playToggle(!isSelected)
+                hapticFeedback.playToggle(BlockOption.IntervalTimer !in uiState.enabledLimits)
                 Timber.i("IntervalTimer clicked from feature row")
                 onIntervalTimerClick()
             },
             onReelLimitClick = {
-                val isSelected = uiState.blockOption == BlockOption.ReelLimit
-                hapticFeedback.playToggle(!isSelected)
-                if (uiState.settings.reelLimit == 0 && !isSelected) {
+                if (BlockOption.ReelLimit !in uiState.enabledLimits && uiState.settings.reelLimit == 0) {
+                    hapticFeedback.playToggle(true)
                     Timber.d("ReelLimit clicked -> open ReelLimitDialog (no limit set)")
                     onConfigureReelLimit()
                 } else {
-                    val newOption = if (isSelected) {
-                        BlockOption.NothingSelected
-                    } else {
-                        BlockOption.ReelLimit
-                    }
-                    Timber.i("ReelLimit clicked -> newOption=%s (prev=%s)", newOption, uiState.blockOption)
-                    onBlockOptionSelected(newOption)
+                    toggle(BlockOption.ReelLimit)
                 }
             },
             blockAllInteractionSource = blockAllInteractionSource,
@@ -236,115 +192,37 @@ fun TodayBlockingControls(
             onReelLimitPlaced = { reelLimitBounds = it },
         )
 
-        AnimatedVisibility(
-            visible = uiState.blockOption == BlockOption.DailyLimit,
-            enter = expandIn,
-            // Gone at once, space included, since the button loses its colour at once. Shrinking
-            // instead would hold the Interval pointer and card below it and slide them up into place.
-            exit = fadeOut(animationSpec = snap()),
-        ) {
-            // Scales with the button, spanning only the flat part of its bottom edge
-            HangingBelowButton(
+        Box(modifier = Modifier.fillMaxWidth()) {
+            HangingConfigTab(
+                visible = BlockOption.DailyLimit in uiState.enabledLimits,
                 buttonBounds = { dailyLimitBounds },
-                widthFor = { buttonWidth ->
-                    (buttonWidth - FEATURE_BUTTON_SELECTED_CORNER.toPx() * 2).roundToInt()
-                        .coerceAtLeast((CONFIG_TAB_FLARE_RADIUS * 4).roundToPx())
+                contentDescription = stringResource(id = R.string.daily_limit_configure_time_content_description),
+                enter = expandIn,
+                onClick = {
+                    Timber.d("Open DailyLimit config button clicked")
+                    onConfigureDailyLimit()
                 },
-            ) { hangingModifier ->
-                ConfigButton(
-                    onClick = {
-                        Timber.d("Open DailyLimit config button clicked")
-                        onConfigureDailyLimit()
-                    },
-                    modifier = hangingModifier,
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = uiState.blockOption == BlockOption.ReelLimit,
-            enter = expandIn,
-            exit = fadeOut(animationSpec = snap()),
-        ) {
-            HangingBelowButton(
-                buttonBounds = { reelLimitBounds },
-                widthFor = { buttonWidth ->
-                    (buttonWidth - FEATURE_BUTTON_SELECTED_CORNER.toPx() * 2).roundToInt()
-                        .coerceAtLeast((CONFIG_TAB_FLARE_RADIUS * 4).roundToPx())
-                },
-            ) { hangingModifier ->
-                ConfigButton(
-                    onClick = {
-                        Timber.d("Open ReelLimit config button clicked")
-                        onConfigureReelLimit()
-                    },
-                    contentDescription = stringResource(id = R.string.reel_limit_configure_content_description),
-                    modifier = hangingModifier,
-                )
-            }
-        }
-
-        // Makes room for the pointer and card; they reveal themselves inside it, growing out of the
-        // corner of the button the pointer hangs from
-        AnimatedVisibility(
-            visible = uiState.blockOption == BlockOption.IntervalTimer,
-            enter = expandVertically(expandFrom = Alignment.Top, animationSpec = motionScheme.defaultSpatialSpec()),
-            exit = shrinkOut,
-        ) {
-            val revealOrigin = TransformOrigin(
-                pivotFractionX = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f,
-                pivotFractionY = 0f,
             )
-            // Drives the card's contents settling in one after another. Only moves while the card opens,
-            // so it doesn't replay when the screen comes back with Interval already selected.
-            val contentEntrance by transition.animateFloat(
-                transitionSpec = { motionScheme.slowSpatialSpec() },
-                label = "intervalCardContentEntrance",
-            ) { state -> if (state == EnterExitState.PreEnter) 0f else 1f }
-            Column {
-                HangingBelowButton(
-                    buttonBounds = { intervalBounds },
-                    widthFor = { INTERVAL_POINTER_WIDTH.roundToPx() },
-                    // Flush with the button's end, where the selected button squares off its corner
-                    endInset = 0.dp,
-                ) { hangingModifier ->
-                    IntervalTimerPointer(
-                        color = MaterialTheme.colorScheme.primary,
-                        // Pops out of the button's corner with a little overshoot. On the way out it vanishes
-                        // at once, because the button loses its colour at once, so it never hangs blue below a
-                        // grey button
-                        modifier = hangingModifier.animateEnterExit(
-                            enter = scaleIn(
-                                initialScale = 0f,
-                                transformOrigin = revealOrigin,
-                                animationSpec = motionScheme.fastSpatialSpec(),
-                            ),
-                            exit = fadeOut(animationSpec = snap()),
-                        ),
-                    )
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                IntervalTimerSettingsCard(
-                    intervalLengthMillis = uiState.settings.intervalLengthMillis,
-                    allowanceMillis = uiState.settings.intervalAllowanceMillis,
-                    onEditClick = onIntervalTimerEdit,
-                    contentEntrance = { contentEntrance },
-                    // Unfolds from the corner the pointer points from; leaving is handled by the room
-                    // collapsing around it
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateEnterExit(
-                            enter = fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) +
-                                scaleIn(
-                                    initialScale = 0.9f,
-                                    transformOrigin = revealOrigin,
-                                    animationSpec = motionScheme.defaultSpatialSpec(),
-                                ),
-                            exit = ExitTransition.None,
-                        ),
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
+            HangingConfigTab(
+                visible = BlockOption.IntervalTimer in uiState.enabledLimits,
+                buttonBounds = { intervalBounds },
+                contentDescription = stringResource(id = R.string.interval_timer_card_edit),
+                enter = expandIn,
+                onClick = {
+                    Timber.d("Open Interval config button clicked")
+                    onIntervalTimerEdit()
+                },
+            )
+            HangingConfigTab(
+                visible = BlockOption.ReelLimit in uiState.enabledLimits,
+                buttonBounds = { reelLimitBounds },
+                contentDescription = stringResource(id = R.string.reel_limit_configure_content_description),
+                enter = expandIn,
+                onClick = {
+                    Timber.d("Open ReelLimit config button clicked")
+                    onConfigureReelLimit()
+                },
+            )
         }
 
         AnimatedVisibility(
@@ -433,137 +311,6 @@ private class ConfigTabShape(private val flareRadius: Float, private val bottomC
 }
 
 @Composable
-fun IntervalTimerSettingsCard(
-    intervalLengthMillis: Long,
-    allowanceMillis: Long,
-    onEditClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    // From 0 to 1 as the card opens; the title, chips and button settle in one after another along it
-    contentEntrance: () -> Float = { 1f },
-) {
-    val hasSchedule = intervalLengthMillis > 0 && allowanceMillis > 0
-    val allowanceLabel = if (hasSchedule) allowanceMillis.toIntervalLabel() else "--"
-    val breakLabel = if (hasSchedule) intervalLengthMillis.toIntervalLabel() else "--"
-    val actionLabel = if (hasSchedule) {
-        stringResource(R.string.interval_timer_card_edit)
-    } else {
-        stringResource(R.string.interval_timer_card_set_schedule)
-    }
-
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        // A neutral raised surface tinted towards the selected button's colour: related to the button
-        // without being as loud as it
-        colors = CardDefaults.cardColors(
-            containerColor = lerp(
-                MaterialTheme.colorScheme.surfaceContainerHigh,
-                MaterialTheme.colorScheme.primaryContainer,
-                INTERVAL_CARD_TINT,
-            ),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = if (hasSchedule) {
-                    stringResource(
-                        R.string.interval_timer_card_summary,
-                        allowanceLabel,
-                        breakLabel,
-                    )
-                } else {
-                    stringResource(R.string.interval_timer_card_summary_empty)
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.staggeredEntrance(contentEntrance, index = 0),
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .staggeredEntrance(contentEntrance, index = 1),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IntervalValueChip(
-                    label = stringResource(R.string.interval_timer_card_allowance_chip),
-                    value = allowanceLabel,
-                    modifier = Modifier.weight(1f),
-                )
-                IntervalValueChip(
-                    label = stringResource(R.string.interval_timer_card_break_chip),
-                    value = breakLabel,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Button(
-                onClick = onEditClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .staggeredEntrance(contentEntrance, index = 2),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) {
-                Text(text = actionLabel)
-            }
-        }
-    }
-}
-
-/**
- * Fades this in and lifts it into place as [progress] goes from 0 to 1, starting a little later for each
- * [index] so siblings settle one after another. A springy [progress] that overshoots 1 lets the item
- * bounce just past its place before settling.
- */
-private fun Modifier.staggeredEntrance(progress: () -> Float, index: Int): Modifier = graphicsLayer {
-    val start = index * ENTRANCE_STAGGER
-    val itemProgress = (progress() - start) / (1f - start)
-    alpha = itemProgress.coerceIn(0f, 1f)
-    translationY = (1f - itemProgress.coerceAtLeast(0f)) * ENTRANCE_LIFT.toPx()
-}
-
-@Composable
-private fun IntervalValueChip(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.largeIncreased,
-        // A tint of the selected button's colour, so the chips stay part of the card instead of
-        // punching dark holes in it
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-@Composable
 fun PauseButton(
     modifier: Modifier = Modifier,
     onTogglePause: (Boolean) -> Unit,
@@ -647,7 +394,7 @@ fun PauseButton(
 
 @Composable
 fun FeatureButtonsRow(
-    selectedOption: BlockOption,
+    enabledLimits: Set<BlockOption>,
     onBlockAllClick: () -> Unit,
     onDailyLimitClick: () -> Unit,
     onIntervalTimerClick: () -> Unit,
@@ -673,7 +420,7 @@ fun FeatureButtonsRow(
                     onClick = onBlockAllClick,
                     icon = R.drawable.icons8_block_120,
                     text = stringResource(id = R.string.block_all),
-                    isSelected = selectedOption == BlockOption.BlockAll,
+                    isSelected = BlockOption.BlockAll in enabledLimits,
                     interactionSource = blockAllInteractionSource,
                     modifier = Modifier
                         .weight(1f)
@@ -689,7 +436,7 @@ fun FeatureButtonsRow(
                     onClick = onDailyLimitClick,
                     icon = R.drawable.icons8_timer_no_shadow_64,
                     text = stringResource(id = R.string.daily_limit),
-                    isSelected = selectedOption == BlockOption.DailyLimit,
+                    isSelected = BlockOption.DailyLimit in enabledLimits,
                     interactionSource = dailyLimitInteractionSource,
                     modifier = Modifier
                         .weight(1f)
@@ -706,16 +453,8 @@ fun FeatureButtonsRow(
                     onClick = onIntervalTimerClick,
                     icon = R.drawable.icons8_stopwatch_no_shadow_64,
                     text = stringResource(id = R.string.time_interval),
-                    isSelected = selectedOption == BlockOption.IntervalTimer,
+                    isSelected = BlockOption.IntervalTimer in enabledLimits,
                     interactionSource = intervalInteractionSource,
-                    // Squares off the bottom-end corner so the pointer can hang flush from the button's
-                    // edge, like a speech bubble's tail; the corner morphs with the button's shape
-                    checkedShape = RoundedCornerShape(
-                        topStart = FEATURE_BUTTON_SELECTED_CORNER,
-                        topEnd = FEATURE_BUTTON_SELECTED_CORNER,
-                        bottomEnd = 0.dp,
-                        bottomStart = FEATURE_BUTTON_SELECTED_CORNER,
-                    ),
                     modifier = Modifier
                         .weight(1f)
                         .animateWidth(intervalInteractionSource)
@@ -731,7 +470,7 @@ fun FeatureButtonsRow(
                     onClick = onReelLimitClick,
                     icon = R.drawable.ic_reel_limit,
                     text = stringResource(id = R.string.reel_limit),
-                    isSelected = selectedOption == BlockOption.ReelLimit,
+                    isSelected = BlockOption.ReelLimit in enabledLimits,
                     interactionSource = reelLimitInteractionSource,
                     tintIcon = true,
                     modifier = Modifier
@@ -754,7 +493,6 @@ fun FeatureButton(
     isSelected: Boolean = false,
     isEnabled: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    checkedShape: Shape = MaterialTheme.shapes.extraLarge,
     tintIcon: Boolean = false,
 ) {
     val finalModifier = if (!isEnabled) modifier.alpha(0.7f) else modifier
@@ -810,8 +548,8 @@ fun FeatureButton(
         shapes = ToggleButtonShapes(
             shape = MaterialTheme.shapes.large,
             // Pressing a selected button keeps its selected shape, so nothing attached to it detaches
-            pressedShape = if (isSelected) checkedShape else MaterialTheme.shapes.extraLarge,
-            checkedShape = checkedShape,
+            pressedShape = MaterialTheme.shapes.extraLarge,
+            checkedShape = MaterialTheme.shapes.extraLarge,
         ),
         interactionSource = interactionSource,
     ) {
@@ -845,47 +583,38 @@ fun FeatureButton(
     }
 }
 
-/**
- * The selected Interval button's tail, pointing down to its settings card like a speech bubble's. Its
- * outer side carries the button's end edge straight down and curls into a rounded tip; its inner side
- * sweeps back into the button's flat bottom edge.
- */
 @Composable
-private fun IntervalTimerPointer(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.height(INTERVAL_POINTER_HEIGHT + CONFIG_TAB_OVERLAP)) {
-        val width = size.width
-        val height = size.height
-        val overlap = CONFIG_TAB_OVERLAP.toPx()
-        val tailHeight = height - overlap
-        // Drawn for left-to-right, with the button's end on the right, then mirrored for right-to-left
-        val ltr = layoutDirection == LayoutDirection.Ltr
-        fun x(fromStart: Float) = if (ltr) fromStart else width - fromStart
-        val tipX = width - 3.dp.toPx()
-        val path = Path().apply {
-            moveTo(x(width), 0f)
-            lineTo(x(width), overlap + tailHeight * 0.35f)
-            cubicTo(x(width), overlap + tailHeight * 0.8f, x(width - 1.dp.toPx()), height, x(tipX), height)
-            cubicTo(x(tipX - 6.dp.toPx()), height, x(10.dp.toPx()), overlap, x(0f), overlap)
-            lineTo(x(0f), 0f)
-            close()
+private fun HangingConfigTab(
+    visible: Boolean,
+    buttonBounds: () -> Rect,
+    contentDescription: String,
+    enter: EnterTransition,
+    onClick: () -> Unit,
+) {
+    AnimatedVisibility(visible = visible, enter = enter, exit = fadeOut(animationSpec = snap())) {
+        HangingBelowButton(
+            buttonBounds = buttonBounds,
+            widthFor = { buttonWidth ->
+                (buttonWidth - FEATURE_BUTTON_SELECTED_CORNER.toPx() * 2).roundToInt()
+                    .coerceAtLeast((CONFIG_TAB_FLARE_RADIUS * 4).roundToPx())
+            },
+        ) { hangingModifier ->
+            ConfigButton(onClick = onClick, contentDescription = contentDescription, modifier = hangingModifier)
         }
-        drawPath(path = path, color = color)
     }
 }
 
 /**
- * Lays out what hangs below a feature button (the Daily Limit tab, the Interval pointer) under
- * [buttonBounds], so it follows the button group's press-to-expand animation. The top tucks
- * [CONFIG_TAB_OVERLAP] under the button so no gap shows where the button's edge starts to curve.
+ * Lays out a tab hanging below a feature button, centred under [buttonBounds], so it follows the button
+ * group's press-to-expand animation. The top tucks [CONFIG_TAB_OVERLAP] under the button so no gap
+ * shows where the button's edge starts to curve.
  *
- * It's centred under the button, or with [endInset] sits that far in from the button's end.
  * [content] gets the modifier to apply; [widthFor] sizes it from the button's width.
  */
 @Composable
 private fun HangingBelowButton(
     buttonBounds: () -> Rect,
     widthFor: Density.(buttonWidth: Float) -> Int,
-    endInset: Dp? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     var rowLeft by remember { mutableFloatStateOf(0f) }
@@ -913,12 +642,7 @@ private fun HangingBelowButton(
                     } else {
                         (constraints.maxWidth - currentWidth) / 2f
                     }
-                    // Bounds are absolute, so the end side flips by hand for right-to-left layouts
-                    val x = when {
-                        endInset == null -> buttonLeft + (currentWidth - placeable.width) / 2f
-                        layoutDirection == LayoutDirection.Ltr -> buttonLeft + currentWidth - endInset.toPx() - placeable.width
-                        else -> buttonLeft + endInset.toPx()
-                    }
+                    val x = buttonLeft + (currentWidth - placeable.width) / 2f
                     placeable.place(x.roundToInt(), -overlap)
                 }
             },
@@ -933,13 +657,13 @@ fun TodayBlockingControlsPreview() {
         Surface {
             TodayBlockingControls(
                 uiState = HomeUiState(
-                    blockOption = BlockOption.DailyLimit,
+                    enabledLimits = setOf(BlockOption.DailyLimit),
                     settings = BlockingSettings(dailyLimitMillis = 60 * 60 * 1000L),
                 ),
                 isBlockingActive = false,
                 isPauseActive = false,
                 pauseRemainingMillis = 0L,
-                onBlockOptionSelected = {},
+                onLimitToggled = { _, _ -> },
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},
@@ -956,7 +680,7 @@ fun TodayBlockingIntervalTimerControlsPreview() {
         Surface {
             TodayBlockingControls(
                 uiState = HomeUiState(
-                    blockOption = BlockOption.IntervalTimer,
+                    enabledLimits = setOf(BlockOption.IntervalTimer),
                     settings = BlockingSettings(
                         intervalAllowanceMillis = 5 * 60 * 1000L,
                         intervalLengthMillis = 60 * 60 * 1000L,
@@ -965,7 +689,7 @@ fun TodayBlockingIntervalTimerControlsPreview() {
                 isBlockingActive = false,
                 isPauseActive = true,
                 pauseRemainingMillis = 0L,
-                onBlockOptionSelected = {},
+                onLimitToggled = { _, _ -> },
                 onConfigureDailyLimit = {},
                 onIntervalTimerClick = {},
                 onIntervalTimerEdit = {},

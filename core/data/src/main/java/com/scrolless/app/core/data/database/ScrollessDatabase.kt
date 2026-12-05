@@ -40,7 +40,7 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
         ReelCountEntity::class,
         AlternativeEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -367,6 +367,67 @@ abstract class ScrollessDatabase : RoomDatabase() {
         val MIGRATION_16_17 = object : Migration(16, 17) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE user_settings ADD COLUMN reel_limit INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE user_settings_new (
+                        id INTEGER NOT NULL,
+                        block_all_enabled INTEGER NOT NULL DEFAULT 0,
+                        daily_limit_enabled INTEGER NOT NULL DEFAULT 0,
+                        interval_timer_enabled INTEGER NOT NULL DEFAULT 0,
+                        reel_limit_enabled INTEGER NOT NULL DEFAULT 0,
+                        daily_limit INTEGER NOT NULL,
+                        interval_allowance INTEGER NOT NULL,
+                        interval_length INTEGER NOT NULL,
+                        interval_window_start_at INTEGER NOT NULL,
+                        interval_usage INTEGER NOT NULL,
+                        timer_overlay_enabled INTEGER NOT NULL,
+                        timer_overlay_x INTEGER NOT NULL,
+                        timer_overlay_y INTEGER NOT NULL,
+                        waiting_for_accessibility INTEGER NOT NULL,
+                        has_seen_accessibility_explainer INTEGER NOT NULL,
+                        pause_until_at INTEGER NOT NULL,
+                        first_launch_at INTEGER NOT NULL DEFAULT 0,
+                        has_seen_review_prompt INTEGER NOT NULL DEFAULT 0,
+                        review_prompt_attempt_count INTEGER NOT NULL DEFAULT 0,
+                        review_prompt_last_attempt_at INTEGER NOT NULL DEFAULT 0,
+                        pause_duration_millis INTEGER NOT NULL DEFAULT 300000,
+                        include_stories INTEGER NOT NULL DEFAULT 0,
+                        except_reels_sent_by_dm INTEGER NOT NULL DEFAULT 0,
+                        has_seen_background_setup INTEGER NOT NULL DEFAULT 0,
+                        finish_current_reel INTEGER NOT NULL DEFAULT 1,
+                        reel_limit INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO user_settings_new (
+                        id, daily_limit, interval_allowance, interval_length, interval_window_start_at, interval_usage,
+                        timer_overlay_enabled, timer_overlay_x, timer_overlay_y, waiting_for_accessibility,
+                        has_seen_accessibility_explainer, pause_until_at, first_launch_at, has_seen_review_prompt,
+                        review_prompt_attempt_count, review_prompt_last_attempt_at, pause_duration_millis, include_stories,
+                        except_reels_sent_by_dm, has_seen_background_setup, finish_current_reel, reel_limit,
+                        block_all_enabled, daily_limit_enabled, interval_timer_enabled, reel_limit_enabled
+                    )
+                    SELECT
+                        id, daily_limit, interval_allowance, interval_length, interval_window_start_at, interval_usage,
+                        timer_overlay_enabled, timer_overlay_x, timer_overlay_y, waiting_for_accessibility,
+                        has_seen_accessibility_explainer, pause_until_at, first_launch_at, has_seen_review_prompt,
+                        review_prompt_attempt_count, review_prompt_last_attempt_at, pause_duration_millis, include_stories,
+                        except_reels_sent_by_dm, has_seen_background_setup, finish_current_reel, reel_limit,
+                        active_block_option = 'BlockAll', active_block_option = 'DailyLimit',
+                        active_block_option = 'IntervalTimer', active_block_option = 'ReelLimit'
+                    FROM user_settings
+                    """.trimIndent(),
+                )
+                db.execSQL("DROP TABLE user_settings")
+                db.execSQL("ALTER TABLE user_settings_new RENAME TO user_settings")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_user_settings_id ON user_settings (id)")
             }
         }
     }

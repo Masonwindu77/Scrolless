@@ -28,16 +28,16 @@ interface BlockingConfigRepository {
 
     suspend fun getConfig(): BlockingConfig
 
-    /** Selects [option] without touching the settings or usage of the other modes. */
-    suspend fun setActiveOption(option: BlockOption)
+    /** Switches [limit] on or off without touching the other limits or any settings and usage. */
+    suspend fun setLimitEnabled(limit: BlockOption, enabled: Boolean)
 
-    /** Saves the daily limit and selects daily limit mode. */
+    /** Saves the daily limit and switches it on. */
     suspend fun configureDailyLimit(limitMillis: Long)
 
-    /** Saves the number of reels allowed per day and selects reel limit mode. */
+    /** Saves the number of reels allowed per day and switches the reel limit on. */
     suspend fun configureReelLimit(reels: Int)
 
-    /** Saves the interval settings and selects interval mode, keeping the running window. */
+    /** Saves the interval settings and switches the interval timer on, keeping the running window. */
     suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long)
 
     /**

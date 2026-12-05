@@ -121,6 +121,7 @@ import com.scrolless.app.designsystem.tooling.DevicePreviews
 import com.scrolless.app.designsystem.util.radialGradientScrim
 import com.scrolless.app.designsystem.util.rememberHapticHelper
 import com.scrolless.app.feature.home.components.InlineUsageAnalyticsPanel
+import com.scrolless.app.feature.home.components.OtherLimitLines
 import com.scrolless.app.feature.home.components.ProgressCard
 import com.scrolless.app.feature.home.components.ReelCountCard
 import com.scrolless.app.feature.home.components.TodayBlockingControls
@@ -250,7 +251,7 @@ fun HomeScreen(
                 Timber.d("HomeScreen resumed")
                 viewModel.onScreenResumed()
                 if (!context.isAccessibilityServiceEnabled(accessibilityServiceClass) && latestUiState.hasLoadedSettings) {
-                    val hasBlockSelection = latestUiState.blockOption != BlockOption.NothingSelected
+                    val hasBlockSelection = latestUiState.enabledLimits.isNotEmpty()
                     val hasSeenExplainer = latestUiState.hasSeenAccessibilityExplainer
                     if ((!hasSeenExplainer || hasBlockSelection) && setupSheet != SetupSheet.Explainer) {
                         Timber.i(
@@ -269,7 +270,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(uiState.hasLoadedSettings, uiState.hasSeenAccessibilityExplainer, uiState.blockOption) {
+    LaunchedEffect(uiState.hasLoadedSettings, uiState.hasSeenAccessibilityExplainer, uiState.enabledLimits) {
         if (
             uiState.hasLoadedSettings &&
             setupSheet != SetupSheet.Explainer &&
@@ -281,7 +282,7 @@ fun HomeScreen(
                     showAccessibilityExplainerPrompt()
                 }
 
-                uiState.blockOption != BlockOption.NothingSelected -> {
+                uiState.enabledLimits.isNotEmpty() -> {
                     Timber.i("Block option selected while accessibility disabled - showing explainer")
                     showAccessibilityExplainerPrompt()
                 }
@@ -299,24 +300,19 @@ fun HomeScreen(
     val accentAnimationSpec: AnimationSpec<Float> = if (hasShownLoadedState) tween(durationMillis = 900) else snap()
     val accentColorAnimationSpec: AnimationSpec<Color> = if (hasShownLoadedState) tween(durationMillis = 900) else snap()
 
-    val hasLimitTimer =
-        (uiState.blockOption == BlockOption.DailyLimit && uiState.settings.dailyLimitMillis > 0L) ||
-            (uiState.blockOption == BlockOption.IntervalTimer && uiState.settings.intervalAllowanceMillis > 0L)
-    val limitProgressFraction = if (hasLimitTimer) {
-        uiState.progress.coerceIn(0, 100) / 100f
-    } else {
-        0f
-    }
+    val timeProgress = uiState.limits.timeProgress
+    val hasLimitTimer = timeProgress != null
+    val limitProgressFraction = (timeProgress ?: 0) / 100f
     val limitAccentColor by animateColorAsState(
         targetValue = when {
-            uiState.progress < 50 -> progressbar_green_use
-            uiState.progress < 100 -> progressbar_orange_use
+            (timeProgress ?: 0) < 50 -> progressbar_green_use
+            (timeProgress ?: 0) < 100 -> progressbar_orange_use
             else -> progressbar_red_use
         },
         animationSpec = accentColorAnimationSpec,
         label = "limitAccentColor",
     )
-    val shouldShowHealthyBackground = uiState.blockOption == BlockOption.BlockAll && !isPauseActive
+    val shouldShowHealthyBackground = BlockOption.BlockAll in uiState.enabledLimits && !isPauseActive
     val backgroundAccentTargetColor = when {
         isPauseActive -> progressbar_orange_use
         shouldShowHealthyBackground -> progressbar_green_use
@@ -354,11 +350,11 @@ fun HomeScreen(
             modifier = modifier,
             uiState = uiState,
             onNavigateToSettings = onNavigateToSettings,
-            onBlockOptionSelected = { blockOption ->
+            onLimitToggled = { limit, enabled ->
                 val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
                 if (shouldBypass || context.isAccessibilityServiceEnabled(accessibilityServiceClass)) {
-                    Timber.i("Block option click -> %s (debug bypass: %s)", blockOption, shouldBypass)
-                    viewModel.onBlockOptionSelected(blockOption)
+                    Timber.i("Limit click -> %s on=%s (debug bypass: %s)", limit, enabled, shouldBypass)
+                    viewModel.onLimitToggled(limit, enabled)
                 } else {
                     Timber.w("Accessibility service not enabled. Showing explainer.")
                     showAccessibilityExplainerPrompt()
@@ -381,15 +377,13 @@ fun HomeScreen(
             onIntervalTimerClick = {
                 val shouldBypass = BuildConfig.DEBUG && debugBypassAccessibilityCheck
                 if (shouldBypass || context.isAccessibilityServiceEnabled(accessibilityServiceClass)) {
-                    Timber.i("Interval timer clicked -> current=%s", uiState.blockOption)
-                    if (uiState.blockOption == BlockOption.IntervalTimer) {
-                        viewModel.onBlockOptionSelected(BlockOption.NothingSelected)
+                    Timber.i("Interval timer clicked -> current=%s", uiState.enabledLimits)
+                    if (BlockOption.IntervalTimer in uiState.enabledLimits) {
+                        viewModel.onLimitToggled(BlockOption.IntervalTimer, enabled = false)
                     } else if (uiState.settings.intervalLengthMillis == 0L || uiState.settings.intervalAllowanceMillis == 0L) {
                         openIntervalConfig()
                     } else {
-                        viewModel.onBlockOptionSelected(
-                            BlockOption.IntervalTimer,
-                        )
+                        viewModel.onLimitToggled(BlockOption.IntervalTimer, enabled = true)
                     }
                 } else {
                     Timber.w("Accessibility service not enabled. Showing explainer (interval timer).")
@@ -599,7 +593,7 @@ private fun HomeContent(
     uiState: HomeUiState,
     modifier: Modifier = Modifier,
     onNavigateToSettings: () -> Unit = {},
-    onBlockOptionSelected: (BlockOption) -> Unit,
+    onLimitToggled: (BlockOption, Boolean) -> Unit,
     onConfigureDailyLimit: () -> Unit,
     onHelpClicked: () -> Unit,
     onIntervalTimerClick: () -> Unit,
@@ -638,23 +632,7 @@ private fun HomeContent(
     val dateSwipeThresholdPx = with(LocalDensity.current) { 32.dp.toPx() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Determine if blocking is currently active (user would be blocked if they tried to view content)
-    val isBlockingActive = when (uiState.blockOption) {
-        // Always blocking
-        BlockOption.BlockAll -> true
-
-        BlockOption.DailyLimit ->
-            uiState.settings.dailyLimitMillis > 0 && uiState.currentUsage >= uiState.settings.dailyLimitMillis
-
-        BlockOption.IntervalTimer ->
-            uiState.settings.intervalAllowanceMillis > 0 &&
-                uiState.intervalUsage.usageMillis >= uiState.settings.intervalAllowanceMillis
-
-        BlockOption.ReelLimit ->
-            uiState.settings.reelLimit > 0 && uiState.todayReelCount >= uiState.settings.reelLimit
-
-        BlockOption.NothingSelected -> false
-    }
+    val isBlockingActive = uiState.limits.reached.isNotEmpty()
 
     var isInitialPageLoad by remember { mutableStateOf(true) }
 
@@ -711,7 +689,7 @@ private fun HomeContent(
             ) {
                 ReelCountCard(
                     count = analytics.dayReelCount,
-                    limit = if (analytics.selectedDate == analytics.today && uiState.blockOption == BlockOption.ReelLimit) {
+                    limit = if (analytics.selectedDate == analytics.today && BlockOption.ReelLimit in uiState.enabledLimits) {
                         uiState.settings.reelLimit
                     } else {
                         0
@@ -735,7 +713,7 @@ private fun HomeContent(
                         isBlockingActive = isBlockingActive,
                         isPauseActive = isPauseActive,
                         pauseRemainingMillis = pauseRemainingMillis,
-                        onBlockOptionSelected = onBlockOptionSelected,
+                        onLimitToggled = onLimitToggled,
                         onConfigureDailyLimit = onConfigureDailyLimit,
                         onIntervalTimerClick = onIntervalTimerClick,
                         onIntervalTimerEdit = onIntervalTimerEdit,
@@ -855,11 +833,11 @@ private fun UsageOverviewHeader(
             val isTodayPage = pageDate == analytics.today
 
             ProgressCard(
-                blockOption = if (isTodayPage) uiState.blockOption else BlockOption.NothingSelected,
-                progress = if (isTodayPage) uiState.progress else 0,
+                blockOption = uiState.limits.ring.takeIf { isTodayPage },
+                progress = if (isTodayPage) uiState.limits.ringProgress else 0,
                 currentUsage = if (isTodayPage) uiState.currentUsage else pageAnalytics.dailyTotalMillis,
                 limitMillis = if (isTodayPage) {
-                    when (uiState.blockOption) {
+                    when (uiState.limits.ring) {
                         BlockOption.DailyLimit -> uiState.settings.dailyLimitMillis
                         BlockOption.IntervalTimer -> uiState.settings.intervalAllowanceMillis
                         else -> 0L
@@ -873,6 +851,7 @@ private fun UsageOverviewHeader(
                 reelLimit = if (isTodayPage) uiState.settings.reelLimit else 0,
                 listSessionSegments = if (isTodayPage) uiState.listSessionSegments else pageAnalytics.sessionSegments,
                 onClick = onUsageAnalyticsTodaySelected,
+                belowRing = { if (isTodayPage) OtherLimitLines(uiState) },
             )
         }
     }
@@ -1152,10 +1131,11 @@ fun Modifier.dateSwipeGesture(
 @Composable
 fun HomeScreenPreview() {
     val mockState = HomeUiState(
-        blockOption = BlockOption.DailyLimit,
-        settings = BlockingSettings(dailyLimitMillis = TimeUnit.MINUTES.toMillis(60)),
+        enabledLimits = setOf(BlockOption.DailyLimit, BlockOption.ReelLimit),
+        settings = BlockingSettings(dailyLimitMillis = TimeUnit.MINUTES.toMillis(60), reelLimit = 100),
+        todayReelCount = 30,
         currentUsage = TimeUnit.MINUTES.toMillis(42),
-        progress = 70,
+        limits = LimitStatus(ring = BlockOption.DailyLimit, ringProgress = 70, others = listOf(BlockOption.ReelLimit)),
         listSessionSegments = listOf(
             SessionSegment(BlockableApp.FACEBOOK, TimeUnit.MINUTES.toMillis(8), LocalDateTime.of(2026, 10, 2, 0, 55)),
             SessionSegment(BlockableApp.FACEBOOK_LITE, TimeUnit.MINUTES.toMillis(5), LocalDateTime.of(2026, 10, 2, 1, 0)),
@@ -1169,7 +1149,7 @@ fun HomeScreenPreview() {
         HomeBackground(modifier = Modifier.fillMaxSize()) {
             HomeContent(
                 uiState = mockState,
-                onBlockOptionSelected = {},
+                onLimitToggled = { _, _ -> },
                 onConfigureDailyLimit = {},
                 onHelpClicked = {},
                 onIntervalTimerClick = {},
@@ -1185,8 +1165,8 @@ fun HomeScreenPreview() {
 fun PreviewBlockAll() {
     ScrollessTheme {
         HomeContent(
-            uiState = HomeUiState(blockOption = BlockOption.BlockAll),
-            onBlockOptionSelected = {},
+            uiState = HomeUiState(enabledLimits = setOf(BlockOption.BlockAll), limits = LimitStatus(ring = BlockOption.BlockAll)),
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1201,8 +1181,8 @@ fun PreviewBlockAll() {
 fun PreviewNothingSelected() {
     ScrollessTheme {
         HomeContent(
-            uiState = HomeUiState(blockOption = BlockOption.NothingSelected, currentUsage = 3590000L),
-            onBlockOptionSelected = {},
+            uiState = HomeUiState(currentUsage = 3590000L),
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1218,7 +1198,8 @@ fun PreviewIntervalTimerSelected() {
     ScrollessTheme {
         HomeContent(
             uiState = HomeUiState(
-                blockOption = BlockOption.IntervalTimer,
+                enabledLimits = setOf(BlockOption.IntervalTimer),
+                limits = LimitStatus(ring = BlockOption.IntervalTimer),
                 settings = BlockingSettings(
                     intervalAllowanceMillis = TimeUnit.MINUTES.toMillis(5),
                     intervalLengthMillis = TimeUnit.MINUTES.toMillis(60),
@@ -1229,7 +1210,7 @@ fun PreviewIntervalTimerSelected() {
                 ),
                 currentUsage = TimeUnit.MINUTES.toMillis(42),
             ),
-            onBlockOptionSelected = {},
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1245,7 +1226,8 @@ fun PreviewIntervalTimer() {
     ScrollessTheme {
         HomeContent(
             uiState = HomeUiState(
-                blockOption = BlockOption.IntervalTimer,
+                enabledLimits = setOf(BlockOption.IntervalTimer),
+                limits = LimitStatus(ring = BlockOption.IntervalTimer),
                 settings = BlockingSettings(
                     intervalAllowanceMillis = TimeUnit.MINUTES.toMillis(5),
                     intervalLengthMillis = TimeUnit.MINUTES.toMillis(60),
@@ -1256,7 +1238,7 @@ fun PreviewIntervalTimer() {
                 ),
                 currentUsage = TimeUnit.MINUTES.toMillis(50),
             ),
-            onBlockOptionSelected = {},
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1277,8 +1259,8 @@ fun PreviewIntervalTimer() {
 fun PreviewHelpDialog() {
     ScrollessTheme {
         HomeContent(
-            uiState = HomeUiState(blockOption = BlockOption.BlockAll),
-            onBlockOptionSelected = {},
+            uiState = HomeUiState(enabledLimits = setOf(BlockOption.BlockAll), limits = LimitStatus(ring = BlockOption.BlockAll)),
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1294,8 +1276,8 @@ fun PreviewHelpDialog() {
 fun PreviewAccessibilityExplainer() {
     ScrollessTheme {
         HomeContent(
-            uiState = HomeUiState(blockOption = BlockOption.NothingSelected),
-            onBlockOptionSelected = {},
+            uiState = HomeUiState(),
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},
@@ -1311,8 +1293,8 @@ fun PreviewAccessibilityExplainer() {
 fun PreviewAccessibilitySuccessDialog() {
     ScrollessTheme {
         HomeContent(
-            uiState = HomeUiState(blockOption = BlockOption.NothingSelected),
-            onBlockOptionSelected = {},
+            uiState = HomeUiState(),
+            onLimitToggled = { _, _ -> },
             onConfigureDailyLimit = {},
             onHelpClicked = {},
             onIntervalTimerClick = {},

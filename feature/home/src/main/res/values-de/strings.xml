@@ -52,12 +52,7 @@
     <string name="help_step3_description">Hast du immer noch Probleme\? Wir helfen dir gerne! Nutze die Schaltfläche unten, um uns in unserem GitHub-Repo zu kontaktieren.</string>
     <string name="help_step3_title">Support kontaktieren</string>
     <string name="icons8_attribution">Symbole bereitgestellt von Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Sehzeit</string>
-    <string name="interval_timer_card_break_chip">Sperrdauer</string>
     <string name="interval_timer_card_edit">Zeitplan bearbeiten</string>
-    <string name="interval_timer_card_set_schedule">Zeitplan festlegen</string>
-    <string name="interval_timer_card_summary">Alle %2$s bis zu %1$s ansehen</string>
-    <string name="interval_timer_card_summary_empty">Lege deinen ersten Zeitplan fest, um Sperrphasen und Sehzeit abzuwechseln.</string>
     <string name="interval_timer_dialog_allowance_description">Wie lange du zwischen den Sperrphasen Kurzvideos ansehen kannst.</string>
     <string name="interval_timer_dialog_allowance_label">Erlaubte Sehdauer</string>
     <string name="interval_timer_dialog_break_description">So lange hält Scrolless unterstützte Apps gesperrt, danach kannst du wieder schauen.</string>

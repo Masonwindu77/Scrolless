@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.data
 
+import com.scrolless.app.core.data.database.model.toBlockingConfig
 import com.scrolless.app.core.data.di.DataDiModule
 import com.scrolless.app.core.model.BlockOption
 import kotlinx.coroutines.runBlocking
@@ -41,7 +42,7 @@ class SettingsRowSeedingTest {
         val settings = database.userSettingsDao().getUserSettings()
         database.close()
 
-        assertEquals(BlockOption.NothingSelected, settings.activeBlockOption)
+        assertEquals(emptySet<BlockOption>(), settings.toBlockingConfig().enabledLimits)
     }
 
     @Test
@@ -55,7 +56,7 @@ class SettingsRowSeedingTest {
         val settings = reopened.userSettingsDao().getUserSettings()
         reopened.close()
 
-        assertEquals(BlockOption.NothingSelected, settings.activeBlockOption)
+        assertEquals(emptySet<BlockOption>(), settings.toBlockingConfig().enabledLimits)
     }
 
     @Test
@@ -69,7 +70,7 @@ class SettingsRowSeedingTest {
         val settings = reopened.userSettingsDao().getUserSettings()
         reopened.close()
 
-        assertEquals(BlockOption.NothingSelected, settings.activeBlockOption)
+        assertEquals(emptySet<BlockOption>(), settings.toBlockingConfig().enabledLimits)
     }
 
     @Test
@@ -83,7 +84,7 @@ class SettingsRowSeedingTest {
         val settings = reopened.userSettingsDao().getUserSettings()
         reopened.close()
 
-        assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
+        assertEquals(setOf(BlockOption.DailyLimit), settings.toBlockingConfig().enabledLimits)
         assertEquals(90_000L, settings.dailyLimit)
     }
 }

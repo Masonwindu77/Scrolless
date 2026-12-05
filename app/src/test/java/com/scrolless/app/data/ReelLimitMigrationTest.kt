@@ -18,8 +18,6 @@ package com.scrolless.app.data
 
 import androidx.room.Room
 import com.scrolless.app.core.data.database.ScrollessDatabase
-import com.scrolless.app.core.data.database.model.UserSettingsEntity
-import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -38,7 +36,10 @@ class ReelLimitMigrationTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private fun openDatabase() = Room.databaseBuilder(context, ScrollessDatabase::class.java, "reel-limit-migration.db")
-        .addMigrations(ScrollessDatabase.MIGRATION_16_17)
+        .addMigrations(
+            ScrollessDatabase.MIGRATION_16_17,
+            ScrollessDatabase.MIGRATION_17_18,
+        )
         .allowMainThreadQueries()
         .build()
 
@@ -46,10 +47,9 @@ class ReelLimitMigrationTest {
     fun `upgrading from 16 keeps the settings and the reel counts and starts with no reel limit`() = runBlocking {
         val date = LocalDate.of(2026, 1, 2)
         openDatabase().apply {
-            userSettingsDao().insert(UserSettingsEntity(activeBlockOption = BlockOption.DailyLimit, dailyLimit = 90_000L))
             val db = openHelper.writableDatabase
             db.execSQL("INSERT INTO reel_counts (date, app, count) VALUES ('2026-01-02', 'REELS', 7)")
-            db.rebuildUserSettingsWithoutReelLimit()
+            db.replaceUserSettingsWithVersion(16, activeOption = "DailyLimit")
             db.version = 16
             close()
         }
@@ -61,11 +61,11 @@ class ReelLimitMigrationTest {
         val afterConfigure = upgraded.userSettingsDao().getUserSettings()
         upgraded.close()
 
-        assertEquals(BlockOption.DailyLimit, settings.activeBlockOption)
+        assertEquals(true, settings.dailyLimitEnabled)
         assertEquals(90_000L, settings.dailyLimit)
         assertEquals(0, settings.reelLimit)
         assertEquals(listOf(BlockableApp.REELS to 7), counts.map { it.app to it.count })
-        assertEquals(BlockOption.ReelLimit, afterConfigure.activeBlockOption)
+        assertEquals(true, afterConfigure.reelLimitEnabled)
         assertEquals(30, afterConfigure.reelLimit)
     }
 }

@@ -17,7 +17,8 @@
 package com.scrolless.app.core.model
 
 /**
- * The blocking mode the user selected. The values it needs to enforce live in [BlockingSettings].
+ * A limit the user can switch on, alone or together with others. The values it needs to enforce live in
+ * [BlockingSettings].
  */
 enum class BlockOption {
 
@@ -32,7 +33,4 @@ enum class BlockOption {
 
     /** Allows [BlockingSettings.reelLimit] counted reels per day. */
     ReelLimit,
-
-    /** Nothing is blocked. */
-    NothingSelected,
 }

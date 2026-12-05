@@ -52,12 +52,7 @@
     <string name="help_step3_description">Nadal masz problemy\? Jesteśmy tutaj, aby pomóc! Użyj przycisku poniżej, aby skontaktować się z nami w naszym repozytorium GitHub.</string>
     <string name="help_step3_title">Skontaktuj się z pomocą techniczną</string>
     <string name="icons8_attribution">Ikony dostarczone przez Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Czas oglądania</string>
-    <string name="interval_timer_card_break_chip">Czas blokady</string>
     <string name="interval_timer_card_edit">Edytuj harmonogram</string>
-    <string name="interval_timer_card_set_schedule">Ustaw harmonogram</string>
-    <string name="interval_timer_card_summary">Oglądaj do %1$s co %2$s</string>
-    <string name="interval_timer_card_summary_empty">Ustaw pierwszy harmonogram, aby przeplatać okresy blokady z czasem oglądania.</string>
     <string name="interval_timer_dialog_allowance_description">Jak długo możesz oglądać krótkie filmy między blokadami.</string>
     <string name="interval_timer_dialog_allowance_label">Dozwolony czas oglądania</string>
     <string name="interval_timer_dialog_break_description">Przez ten czas Scrolless blokuje obsługiwane aplikacje, a potem znów pozwala Ci oglądać.</string>

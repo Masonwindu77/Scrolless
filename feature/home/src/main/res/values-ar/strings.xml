@@ -52,12 +52,7 @@
     <string name="help_step3_description">هل ما زلت تواجه مشكلات؟ نحن هنا للمساعدة! استخدم الزر أدناه للتواصل معنا عبر مستودعنا على GitHub.</string>
     <string name="help_step3_title">التواصل مع الدعم</string>
     <string name="icons8_attribution">الأيقونات مقدمة من Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">وقت المشاهدة</string>
-    <string name="interval_timer_card_break_chip">مدة الاستراحة</string>
     <string name="interval_timer_card_edit">تعديل الجدول</string>
-    <string name="interval_timer_card_set_schedule">ضبط الجدول</string>
-    <string name="interval_timer_card_summary">شاهد حتى %1$s كل %2$s</string>
-    <string name="interval_timer_card_summary_empty">اضبط جدولك الأول للتناوب بين الاستراحات ووقت المشاهدة.</string>
     <string name="interval_timer_dialog_allowance_description">المدة التي يمكنك فيها مشاهدة الفيديوهات القصيرة بين الاستراحات.</string>
     <string name="interval_timer_dialog_allowance_label">وقت المشاهدة المسموح</string>
     <string name="interval_timer_dialog_break_description">يُبقي Scrolless التطبيقات المدعومة محظورة طوال هذه المدة، ثم يتيح لك المشاهدة مجددًا.</string>

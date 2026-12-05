@@ -40,7 +40,17 @@ class FeedHiderTest {
     private var timeUp = false
     private var onScreen: ContentCover? = video
     private var scans = 0
+    private val askedFor = mutableListOf<ResolvedBlockableApp>()
     private val screen = RecordingScreen()
+
+    @Test
+    fun `whether time is up is asked for the watched app`() = hiderTest { hider ->
+        hider.watch(instagram)
+        runCurrent()
+
+        assertEquals(instagram, askedFor.last())
+        hider.watch(null)
+    }
 
     @Test
     fun `videos play while time is left`() = hiderTest { hider ->
@@ -132,7 +142,10 @@ class FeedHiderTest {
         val hider = FeedHider(
             scope = TestScope(dispatcher),
             screen = screen,
-            checkTimeUp = { timeUp },
+            checkTimeUp = { app ->
+                askedFor += app
+                timeUp
+            },
             scanFor = { _, _ ->
                 {
                     scans++

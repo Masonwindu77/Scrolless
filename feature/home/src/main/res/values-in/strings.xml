@@ -52,12 +52,7 @@
     <string name="help_step3_description">Masih ada masalah\? Kami siap membantu! Gunakan tombol di bawah untuk menghubungi kami di repo GitHub.</string>
     <string name="help_step3_title">Hubungi dukungan</string>
     <string name="icons8_attribution">Ikon disediakan oleh Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Waktu tonton</string>
-    <string name="interval_timer_card_break_chip">Lama blokir</string>
     <string name="interval_timer_card_edit">Edit jadwal</string>
-    <string name="interval_timer_card_set_schedule">Atur jadwal</string>
-    <string name="interval_timer_card_summary">Tonton hingga %1$s setiap %2$s</string>
-    <string name="interval_timer_card_summary_empty">Atur jadwal pertamamu untuk menyelingi periode blokir dan waktu tonton.</string>
     <string name="interval_timer_dialog_allowance_description">Berapa lama kamu bisa menonton video pendek di antara periode blokir.</string>
     <string name="interval_timer_dialog_allowance_label">Waktu tonton yang diizinkan</string>
     <string name="interval_timer_dialog_break_description">Scrolless memblokir aplikasi yang didukung selama periode blokir ini, lalu kamu bisa menonton lagi.</string>

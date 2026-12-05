@@ -52,12 +52,7 @@
     <string name="help_step3_description">Vous rencontrez toujours des problèmes \? Nous sommes là pour vous aider ! Utilisez le bouton ci-dessous pour nous contacter sur notre dépôt GitHub.</string>
     <string name="help_step3_title">Contacter le support</string>
     <string name="icons8_attribution">Icônes fournies par Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Temps de visionnage</string>
-    <string name="interval_timer_card_break_chip">Durée du blocage</string>
     <string name="interval_timer_card_edit">Modifier le programme</string>
-    <string name="interval_timer_card_set_schedule">Définir le programme</string>
-    <string name="interval_timer_card_summary">Regardez jusqu\'à %1$s toutes les %2$s</string>
-    <string name="interval_timer_card_summary_empty">Définissez votre premier programme pour alterner périodes de blocage et temps de visionnage.</string>
     <string name="interval_timer_dialog_allowance_description">Combien de temps vous pouvez regarder des vidéos courtes entre deux périodes de blocage.</string>
     <string name="interval_timer_dialog_allowance_label">Temps de visionnage autorisé</string>
     <string name="interval_timer_dialog_break_description">Scrolless bloque les applications compatibles pendant cette durée, puis vous laisse regarder à nouveau.</string>

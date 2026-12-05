@@ -52,12 +52,7 @@
     <string name="help_step3_description">Ainda com problemas\? Estamos aqui para ajudar! Usa o botão abaixo para entrares em contacto connosco no nosso repositório do GitHub.</string>
     <string name="help_step3_title">Contactar suporte</string>
     <string name="icons8_attribution">Ícones fornecidos por Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Tempo de visualização</string>
-    <string name="interval_timer_card_break_chip">Duração do bloqueio</string>
     <string name="interval_timer_card_edit">Editar horário</string>
-    <string name="interval_timer_card_set_schedule">Definir horário</string>
-    <string name="interval_timer_card_summary">Ver até %1$s a cada %2$s</string>
-    <string name="interval_timer_card_summary_empty">Define o teu primeiro horário para alternar períodos de bloqueio e tempo de visualização.</string>
     <string name="interval_timer_dialog_allowance_description">Quanto tempo podes ver vídeos curtos entre períodos de bloqueio.</string>
     <string name="interval_timer_dialog_allowance_label">Tempo de visualização permitido</string>
     <string name="interval_timer_dialog_break_description">O Scrolless mantém as aplicações compatíveis bloqueadas durante este tempo e depois deixa-te voltar a ver.</string>

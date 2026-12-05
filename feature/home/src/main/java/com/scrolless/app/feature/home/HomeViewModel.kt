@@ -106,7 +106,6 @@ class HomeViewModel @Inject constructor(
     )
 
     companion object {
-        private const val PROGRESS_MAX = 100
         private val REVIEW_PROMPT_DELAY_MILLIS = TimeUnit.MINUTES.toMillis(5) // Show review popup after 5 minutes
         private const val REVIEW_PROMPT_MAX_ATTEMPTS = 3
         private val REVIEW_PROMPT_RETRY_DELAY_MILLIS = TimeUnit.DAYS.toMillis(1)
@@ -232,21 +231,20 @@ class HomeViewModel @Inject constructor(
             averagePeriod,
         ->
 
-        val progress = calculateProgress(
-            activeOption = usage.blockingConfig.activeOption,
-            settings = usage.blockingConfig.settings,
-            currentUsage = usage.currentUsage,
-            intervalUsageMillis = usage.blockingConfig.intervalUsage.usageMillis,
-            todayReelCount = usage.todayReelCount,
+        val limits = limitStatus(
+            config = usage.blockingConfig,
+            dailyUsageMillis = usage.currentUsage,
+            reelsToday = usage.todayReelCount,
+            nowMillis = timeProvider.currentTimeInMillis(),
         )
 
         HomeUiState(
-            blockOption = usage.blockingConfig.activeOption,
+            enabledLimits = usage.blockingConfig.enabledLimits,
             settings = usage.blockingConfig.settings,
             intervalUsage = usage.blockingConfig.intervalUsage,
             currentUsage = usage.currentUsage,
             todayReelCount = usage.todayReelCount,
-            progress = progress,
+            limits = limits,
             pauseUntilMillis = pauseUntil,
             pauseDurationMillis = pauseDuration,
             requestReview = requestReview,
@@ -263,11 +261,11 @@ class HomeViewModel @Inject constructor(
         initialValue = HomeUiState(),
     )
 
-    fun onBlockOptionSelected(blockOption: BlockOption) {
-        Timber.i("Block option selected: %s", blockOption)
+    fun onLimitToggled(limit: BlockOption, enabled: Boolean) {
+        Timber.i("Limit switched: %s -> %s", limit, enabled)
         viewModelScope.launch {
-            blockingConfigRepository.setActiveOption(blockOption)
-            if (blockOption == BlockOption.NothingSelected) {
+            blockingConfigRepository.setLimitEnabled(limit, enabled)
+            if (!enabled && blockingConfigRepository.getConfig().enabledLimits.isEmpty()) {
                 onPauseToggle(false)
             }
         }
@@ -316,36 +314,6 @@ class HomeViewModel @Inject constructor(
                 intervalLengthMillis = intervalBreakMillis,
             )
         }
-    }
-
-    private fun calculateProgress(
-        activeOption: BlockOption,
-        settings: BlockingSettings,
-        currentUsage: Long,
-        intervalUsageMillis: Long,
-        todayReelCount: Int,
-    ): Int = when (activeOption) {
-        BlockOption.DailyLimit -> usageToProgress(usage = currentUsage, limit = settings.dailyLimitMillis)
-
-        BlockOption.IntervalTimer -> usageToProgress(usage = intervalUsageMillis, limit = settings.intervalAllowanceMillis)
-
-        BlockOption.ReelLimit -> usageToProgress(usage = todayReelCount.toLong(), limit = settings.reelLimit.toLong())
-
-        BlockOption.BlockAll,
-        BlockOption.NothingSelected,
-        -> 0
-    }
-
-    /**
-     * Keeps non-zero progress visible even when it is less than one percent.
-     */
-    private fun usageToProgress(usage: Long, limit: Long): Int {
-        if (limit <= 0L) return 0
-        if (usage <= 0L) return 0
-        if (usage >= limit) return PROGRESS_MAX
-
-        val rawProgress = ((usage.toDouble() / limit.toDouble()) * PROGRESS_MAX).toInt()
-        return rawProgress.coerceIn(1, PROGRESS_MAX - 1)
     }
 
     fun onReviewRequestHandled() {
@@ -458,12 +426,12 @@ class HomeViewModel @Inject constructor(
 
 @Immutable
 data class HomeUiState(
-    val blockOption: BlockOption = BlockOption.NothingSelected,
+    val enabledLimits: Set<BlockOption> = emptySet(),
     val settings: BlockingSettings = BlockingSettings(),
     val intervalUsage: IntervalUsage = IntervalUsage.NOT_STARTED,
     val currentUsage: Long = 0L,
     val todayReelCount: Int = 0,
-    val progress: Int = 0,
+    val limits: LimitStatus = LimitStatus(),
     val requestReview: Boolean = false,
     val pauseUntilMillis: Long = 0L,
     val pauseDurationMillis: Long = 5 * 60 * 1000L,

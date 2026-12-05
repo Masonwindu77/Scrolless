@@ -51,8 +51,13 @@ class BlockingConfigRepositoryImpl @Inject constructor(
 
     override suspend fun getConfig(): BlockingConfig = userSettingsDao.getUserSettings().toBlockingConfig()
 
-    override suspend fun setActiveOption(option: BlockOption) = writeMutex.withLock {
-        userSettingsDao.setActiveBlockOption(option)
+    override suspend fun setLimitEnabled(limit: BlockOption, enabled: Boolean) = writeMutex.withLock {
+        when (limit) {
+            BlockOption.BlockAll -> userSettingsDao.setBlockAllEnabled(enabled)
+            BlockOption.DailyLimit -> userSettingsDao.setDailyLimitEnabled(enabled)
+            BlockOption.IntervalTimer -> userSettingsDao.setIntervalTimerEnabled(enabled)
+            BlockOption.ReelLimit -> userSettingsDao.setReelLimitEnabled(enabled)
+        }
     }
 
     override suspend fun configureDailyLimit(limitMillis: Long) = writeMutex.withLock {

@@ -18,9 +18,9 @@ package com.scrolless.app.core.blocking
 
 import com.scrolless.app.core.blocking.handler.BlockAllBlockHandler
 import com.scrolless.app.core.blocking.handler.BlockOptionHandler
+import com.scrolless.app.core.blocking.handler.CombinedBlockHandler
 import com.scrolless.app.core.blocking.handler.DayLimitBlockHandler
 import com.scrolless.app.core.blocking.handler.IntervalTimerBlockHandler
-import com.scrolless.app.core.blocking.handler.NoBlockHandler
 import com.scrolless.app.core.blocking.handler.ReelLimitBlockHandler
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockOption
@@ -37,7 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 /**
- * Delegates viewing-session events to the handler for the selected [BlockOption].
+ * Delegates viewing-session events to the handlers of the limits that are on.
  *
  * Handler changes and session events are processed one at a time.
  */
@@ -49,29 +49,30 @@ class BlockingManagerImpl @Inject constructor(
     private val timeProvider: TimeProvider,
 ) : BlockingManager {
 
-    private var handler: BlockOptionHandler = NoBlockHandler()
+    private var handler = CombinedBlockHandler(emptyMap())
 
     // Settings changes, timer checks, and session exits arrive from different coroutines. Finish
     // one handler operation before another starts or replaces the handler.
     private val handlerMutex = Mutex()
 
-    override suspend fun init(option: BlockOption, settings: BlockingSettings) = handlerMutex.withLock {
-        Timber.i("Initializing blocking manager with %s", option)
-        handler = createHandler(option, settings)
+    override suspend fun init(limits: Set<BlockOption>, settings: BlockingSettings) = handlerMutex.withLock {
+        Timber.i("Initializing blocking manager with %s", limits)
+        val handlers = limits.mapNotNull { limit -> createHandler(limit, settings)?.let { limit to it } }
+        handler = CombinedBlockHandler(handlers.toMap())
     }
 
     /**
      * Builds the handler that applies [option] during viewing sessions.
      *
-     * A mode the user never configured has nothing to enforce, so it does not block.
+     * A limit the user never configured has nothing to enforce, so it has no handler.
      */
-    private fun createHandler(option: BlockOption, settings: BlockingSettings): BlockOptionHandler = when (option) {
+    private fun createHandler(option: BlockOption, settings: BlockingSettings): BlockOptionHandler? = when (option) {
         BlockOption.BlockAll -> BlockAllBlockHandler(timeProvider)
 
         BlockOption.DailyLimit -> if (settings.dailyLimitMillis > 0L) {
             DayLimitBlockHandler(settings.dailyLimitMillis)
         } else {
-            NoBlockHandler()
+            null
         }
 
         BlockOption.IntervalTimer -> if (settings.intervalAllowanceMillis > 0L && settings.intervalLengthMillis > 0L) {
@@ -82,34 +83,32 @@ class BlockingManagerImpl @Inject constructor(
                 timeProvider = timeProvider,
             )
         } else {
-            NoBlockHandler()
+            null
         }
 
         BlockOption.ReelLimit -> if (settings.reelLimit > 0) {
             ReelLimitBlockHandler(settings.reelLimit, reelsToday = ::reelsCountedToday)
         } else {
-            NoBlockHandler()
+            null
         }
-
-        BlockOption.NothingSelected -> NoBlockHandler()
     }
 
     private suspend fun reelsCountedToday(): Int = reelCountStore.observeDay(timeProvider.localDateNow()).first().values.sum()
 
-    override suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean = handlerMutex.withLock {
-        val shouldBlock = handler.onEnterContent(dailyUsageMillis)
+    override suspend fun onEnterBlockedContent(dailyUsageMillis: Long, reelsCounted: Boolean): Boolean = handlerMutex.withLock {
+        val shouldBlock = handler.onEnterContent(dailyUsageMillis, reelsCounted)
 
         Timber.d("onEnterBlockedContent: daily=%d -> shouldBlock=%s", dailyUsageMillis, shouldBlock)
         shouldBlock
     }
 
-    override suspend fun shouldBlockContent(): Boolean = handlerMutex.withLock {
-        handler.shouldBlockContent(sessionTracker.getDailyUsage())
+    override suspend fun shouldBlockContent(reelsCounted: Boolean): Boolean = handlerMutex.withLock {
+        handler.shouldBlockContent(sessionTracker.getDailyUsage(), reelsCounted)
     }
 
-    override suspend fun onPeriodicCheck(elapsedTime: Long): BlockingResult = handlerMutex.withLock {
+    override suspend fun onPeriodicCheck(elapsedTime: Long, reelsCounted: Boolean): BlockingResult = handlerMutex.withLock {
         val currentDailyUsage = sessionTracker.getDailyUsage()
-        val result = handler.onPeriodicCheck(currentDailyUsage, elapsedTime)
+        val result = handler.onPeriodicCheck(currentDailyUsage, elapsedTime, reelsCounted)
 
         Timber.v("onPeriodicCheck: daily=%d, elapsed=%d -> result=%s", currentDailyUsage, elapsedTime, result)
         result

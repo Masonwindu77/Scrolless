@@ -52,12 +52,7 @@
     <string name="help_step3_description">இன்னும் சிக்கல்கள் உள்ளதா\? நாங்கள் உதவ இங்கே இருக்கிறோம்! எங்கள் GitHub repo இல் தொடர்பு கொள்ள கீழே உள்ள பொத்தானைப் பயன்படுத்தவும்.</string>
     <string name="help_step3_title">ஆதரவைத் தொடர்பு கொள்ளவும்</string>
     <string name="icons8_attribution">Icons8 (icons8.com) வழங்கிய ஐகான்கள்</string>
-    <string name="interval_timer_card_allowance_chip">பார்க்கும் நேரம்</string>
-    <string name="interval_timer_card_break_chip">தடுப்பு காலம்</string>
     <string name="interval_timer_card_edit">அட்டவணையைத் திருத்து</string>
-    <string name="interval_timer_card_set_schedule">அட்டவணையை அமைக்கவும்</string>
-    <string name="interval_timer_card_summary">ஒவ்வொரு %2$s க்கும் %1$s வரை பார்க்கலாம்</string>
-    <string name="interval_timer_card_summary_empty">தடுப்பு காலங்களையும் பார்க்கும் நேரத்தையும் மாறி மாறி அமைக்க, உங்கள் முதல் அட்டவணையை அமைக்கவும்.</string>
     <string name="interval_timer_dialog_allowance_description">தடுப்பு காலங்களுக்கு இடையே எவ்வளவு நேரம் குறுகிய வீடியோக்களைப் பார்க்கலாம்.</string>
     <string name="interval_timer_dialog_allowance_label">அனுமதிக்கப்பட்ட பார்க்கும் நேரம்</string>
     <string name="interval_timer_dialog_break_description">இந்த நேரம் வரை Scrolless ஆதரிக்கப்படும் பயன்பாடுகளைத் தடுத்து வைத்திருக்கும், பிறகு மீண்டும் பார்க்க அனுமதிக்கும்.</string>

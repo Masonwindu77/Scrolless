@@ -52,12 +52,7 @@
     <string name="help_step3_description">Har du stadig problemer\? Vi hjælper gerne! Brug knappen nedenfor til at kontakte os via vores GitHub-repo.</string>
     <string name="help_step3_title">Kontakt support</string>
     <string name="icons8_attribution">Ikoner leveret af Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Seertid</string>
-    <string name="interval_timer_card_break_chip">Blokeringstid</string>
     <string name="interval_timer_card_edit">Rediger tidsplan</string>
-    <string name="interval_timer_card_set_schedule">Indstil tidsplan</string>
-    <string name="interval_timer_card_summary">Se op til %1$s hver %2$s</string>
-    <string name="interval_timer_card_summary_empty">Indstil din første tidsplan for at skifte mellem blokeringsperioder og seertid.</string>
     <string name="interval_timer_dialog_allowance_description">Hvor længe du kan se korte videoer mellem blokeringsperioderne.</string>
     <string name="interval_timer_dialog_allowance_label">Tilladt seertid</string>
     <string name="interval_timer_dialog_break_description">Scrolless holder understøttede apps blokeret så længe og lader dig derefter se igen.</string>

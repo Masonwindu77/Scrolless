@@ -52,12 +52,7 @@
     <string name="help_step3_description">Все еще есть проблемы\? Мы здесь, чтобы помочь! Используйте кнопку ниже, чтобы связаться с нами в нашем репозитории GitHub.</string>
     <string name="help_step3_title">Связаться со службой поддержки</string>
     <string name="icons8_attribution">Иконки предоставлены Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Время просмотра</string>
-    <string name="interval_timer_card_break_chip">Длительность блокировки</string>
     <string name="interval_timer_card_edit">Изменить расписание</string>
-    <string name="interval_timer_card_set_schedule">Установить расписание</string>
-    <string name="interval_timer_card_summary">Смотрите до %1$s каждые %2$s</string>
-    <string name="interval_timer_card_summary_empty">Настройте первое расписание, чтобы чередовать блокировку и время просмотра.</string>
     <string name="interval_timer_dialog_allowance_description">Сколько времени вы можете смотреть короткие видео между блокировками.</string>
     <string name="interval_timer_dialog_allowance_label">Разрешенное время просмотра</string>
     <string name="interval_timer_dialog_break_description">На это время Scrolless блокирует поддерживаемые приложения, а затем снова разрешает просмотр.</string>

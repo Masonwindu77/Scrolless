@@ -38,7 +38,10 @@ import com.scrolless.app.core.model.IntervalUsage
 @Immutable
 data class UserSettingsEntity(
     @PrimaryKey @ColumnInfo(name = "id") val id: Int = 1, // Single row for settings
-    @ColumnInfo(name = "active_block_option") val activeBlockOption: BlockOption,
+    @ColumnInfo(name = "block_all_enabled", defaultValue = "0") val blockAllEnabled: Boolean = false,
+    @ColumnInfo(name = "daily_limit_enabled", defaultValue = "0") val dailyLimitEnabled: Boolean = false,
+    @ColumnInfo(name = "interval_timer_enabled", defaultValue = "0") val intervalTimerEnabled: Boolean = false,
+    @ColumnInfo(name = "reel_limit_enabled", defaultValue = "0") val reelLimitEnabled: Boolean = false,
     @ColumnInfo(name = "daily_limit") val dailyLimit: Long = 0L,
     @ColumnInfo(name = "interval_allowance") val intervalAllowance: Long = 0L,
     @ColumnInfo(name = "interval_length") val intervalLength: Long = 0L,
@@ -63,7 +66,12 @@ data class UserSettingsEntity(
 )
 
 fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(
-    activeOption = activeBlockOption,
+    enabledLimits = buildSet {
+        if (blockAllEnabled) add(BlockOption.BlockAll)
+        if (dailyLimitEnabled) add(BlockOption.DailyLimit)
+        if (intervalTimerEnabled) add(BlockOption.IntervalTimer)
+        if (reelLimitEnabled) add(BlockOption.ReelLimit)
+    },
     settings = BlockingSettings(
         dailyLimitMillis = dailyLimit,
         intervalAllowanceMillis = intervalAllowance,

@@ -83,6 +83,7 @@ object DataDiModule {
                 ScrollessDatabase.MIGRATION_14_15,
                 ScrollessDatabase.MIGRATION_15_16,
                 ScrollessDatabase.MIGRATION_16_17,
+                ScrollessDatabase.MIGRATION_17_18,
             ).fallbackToDestructiveMigration(true) // Not recommended but for now it shouldn't matter
             .fallbackToDestructiveMigrationOnDowngrade(true).addCallback(
                 object : RoomDatabase.Callback() {
@@ -90,7 +91,7 @@ object DataDiModule {
                         super.onOpen(db)
                         db.execSQL(
                             """
-                        INSERT OR IGNORE INTO user_settings (id, active_block_option, daily_limit,
+                        INSERT OR IGNORE INTO user_settings (id, daily_limit,
                                                    interval_allowance, interval_length,
                                                    interval_window_start_at, interval_usage,
                                                    timer_overlay_enabled,
@@ -99,7 +100,7 @@ object DataDiModule {
                                                    first_launch_at, has_seen_review_prompt,
                                                    review_prompt_attempt_count, review_prompt_last_attempt_at,
                                                    pause_duration_millis, except_reels_sent_by_dm)
-                        VALUES (1, 'NothingSelected', 0, 0, 0, 0, 0, 1, 0, 100, 0, 0, 0,
+                        VALUES (1, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0, 0,
                                 CAST(strftime('%s','now') AS INTEGER) * 1000, 0, 0, 0, 300000, 0)
                         """,
                         )

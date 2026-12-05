@@ -52,12 +52,7 @@
     <string name="help_step3_description">ยังมีปัญหาอยู่ใช่ไหม\? เรายินดีช่วยเหลือ! ใช้ปุ่มด้านล่างเพื่อติดต่อเราผ่านที่เก็บโค้ดบน GitHub</string>
     <string name="help_step3_title">ติดต่อฝ่ายสนับสนุน</string>
     <string name="icons8_attribution">ไอคอนโดย Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">เวลารับชม</string>
-    <string name="interval_timer_card_break_chip">ระยะเวลาพัก</string>
     <string name="interval_timer_card_edit">แก้ไขกำหนดการ</string>
-    <string name="interval_timer_card_set_schedule">ตั้งกำหนดการ</string>
-    <string name="interval_timer_card_summary">ดูได้สูงสุด %1$s ทุก %2$s</string>
-    <string name="interval_timer_card_summary_empty">ตั้งกำหนดการแรกเพื่อสลับระหว่างช่วงพักกับเวลารับชม</string>
     <string name="interval_timer_dialog_allowance_description">ระยะเวลาที่คุณดูวิดีโอสั้นได้ระหว่างช่วงพักแต่ละครั้ง</string>
     <string name="interval_timer_dialog_allowance_label">เวลารับชมที่อนุญาต</string>
     <string name="interval_timer_dialog_break_description">Scrolless จะบล็อกแอปที่รองรับไว้ตามระยะเวลานี้ แล้วจึงให้คุณกลับมาดูได้อีกครั้ง</string>
