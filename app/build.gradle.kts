@@ -193,6 +193,7 @@ dependencies {
     debugImplementation(libs.androidx.room.runtime)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 
     implementation(projects.core.data)

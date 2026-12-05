@@ -13,8 +13,9 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, counts checked on the owner's phone |
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
+| Feed videos ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6)) | Instagram Home built on a branch from the original project's unmerged `feat/instagram-home-reel-covers`, not yet checked on a phone. Facebook not started: its feed has not been probed |
 
-Everything marked done or built above is merged into `main`. Start new work from `main`.
+Everything marked done or built above, except feed videos, is merged into `main`. Start new work from `main`.
 
 Tasks outside the phases are tracked as [issues on the fork](https://github.com/Masonwindu77/Scrolless/issues). If your task is an issue, the issue wins where it differs from this file.
 
@@ -249,6 +250,16 @@ All in `app/.../interrupt/`:
 - `InterruptActivity.kt` and `InterruptScreen.kt`: the screen. Slices show an emoji; the words appear below once it lands. Leaving the screen any way closes it. New strings are English only.
 
 Check on a phone, on Instagram, Facebook, YouTube Shorts and Spotlight: the wheel stays up after Back (Back must not close it); the reason is right; two re-spins only; **I'm not shitting** doesn't use one; every button and the back gesture go home; reopening reels is blocked and shows a new wheel; **Leave now** leaves the reels with no wheel; Stories still show the message.
+
+---
+
+## Feed videos ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6))
+
+- Videos play while there is time left. Once time is out, or in Block All, each video on Instagram Home is covered. Photos and scrolling stay usable, and touches pass through the cover.
+- Feed videos add no time and no reels (owner approved). They are not a viewing session: `FeedHider.kt` runs only when there is none, and checks once a second whether time is out.
+- `InstagramFeedScreenDetector` is registered as `feedDetector`, not `coverDetector`, so blocking in the full-screen reels viewer is unchanged.
+
+Check on a phone: with time left nothing is covered; once time is out each feed video is covered and stays covered while scrolling; photos, Stories, Search, Inbox and Profile are untouched; a pause or more time uncovers; opening a covered video is blocked as a reel; leaving Instagram leaves no cover behind; the timeline and reel count gain nothing from the feed.
 
 ---
 

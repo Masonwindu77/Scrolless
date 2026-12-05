@@ -65,4 +65,6 @@
         <item>Say less</item>
         <item>You got it</item>
     </string-array>
+    <string name="instagram_feed_blocked_title" tools:ignore="MissingTranslation">Instagram videos are blocked</string>
+    <string name="instagram_feed_blocked_description" tools:ignore="MissingTranslation">Use the tabs below to open Inbox or Profile.</string>
 </resources>

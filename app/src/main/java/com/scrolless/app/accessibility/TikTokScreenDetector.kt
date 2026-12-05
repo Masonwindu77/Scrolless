@@ -43,19 +43,19 @@ internal class TikTokScreenDetector(override val app: BlockableApp) : ContentCov
      * to the user because our opaque cover occludes it. In that case, keep it covered as long
      * as the player view remains at the covered bounds.
      */
-    override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: ContentBounds?): ContentBounds? {
-        val shown = nodes.filter { it.bounds.isVisible && (it.isVisible || it.bounds == activeCoverBounds) }
-        return shown.firstOrNull { it.viewId == playerViewId }?.bounds ?: liveBounds(nodes, shown, activeCoverBounds)
+    override fun coverBounds(nodes: List<ContentCoverNode>, activeCoverBounds: List<ContentBounds>): List<ContentBounds> {
+        val shown = nodes.filter { it.bounds.isVisible && (it.isVisible || it.bounds in activeCoverBounds) }
+        return listOfNotNull(shown.firstOrNull { it.viewId == playerViewId }?.bounds ?: liveBounds(nodes, shown, activeCoverBounds))
     }
 
     private fun liveBounds(
         nodes: List<ContentCoverNode>,
         shown: List<ContentCoverNode>,
-        activeCoverBounds: ContentBounds?,
+        activeCoverBounds: List<ContentBounds>,
     ): ContentBounds? {
         val feed = shown.filter { it.viewId == FEED_PAGER_VIEW_ID }.minByOrNull { it.bounds.height }?.bounds ?: return null
         val hasLabel = nodes.any {
-            it.viewId in liveLabelViewIds && it.bounds.isVisible && it.bounds in feed && (it.isVisible || feed == activeCoverBounds)
+            it.viewId in liveLabelViewIds && it.bounds.isVisible && it.bounds in feed && (it.isVisible || feed in activeCoverBounds)
         }
         return feed.takeIf { hasLabel }
     }
