@@ -22,7 +22,8 @@ import android.graphics.PixelFormat
 import android.graphics.PorterDuff
 import android.hardware.display.DisplayManager
 import android.os.Build
-import android.view.Choreographer
+import android.os.Handler
+import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceControl
 import androidx.annotation.RequiresApi
@@ -35,9 +36,9 @@ internal class WindowAttachedFeedOverlay(private val service: AccessibilityServi
     private var surface: Surface? = null
     private var painter: FeedContentCoverView? = null
     private var target: ContentCoverTarget.Window? = null
-    private val choreographer = Choreographer.getInstance()
+    private val handler = Handler(Looper.getMainLooper())
     private var framePending = false
-    private val frame = Choreographer.FrameCallback {
+    private val frame = Runnable {
         framePending = false
         try {
             draw()
@@ -97,7 +98,7 @@ internal class WindowAttachedFeedOverlay(private val service: AccessibilityServi
     private fun scheduleFrame() {
         if (framePending) return
         framePending = true
-        choreographer.postFrameCallback(frame)
+        handler.postDelayed(frame, FRAME_MILLIS)
     }
 
     private fun draw() {
@@ -113,7 +114,7 @@ internal class WindowAttachedFeedOverlay(private val service: AccessibilityServi
     }
 
     fun hide() {
-        choreographer.removeFrameCallback(frame)
+        handler.removeCallbacks(frame)
         framePending = false
         painter = null
         target = null
@@ -124,5 +125,9 @@ internal class WindowAttachedFeedOverlay(private val service: AccessibilityServi
             sc.release()
         }
         control = null
+    }
+
+    private companion object {
+        const val FRAME_MILLIS = 16L
     }
 }
