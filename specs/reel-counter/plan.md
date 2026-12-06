@@ -11,10 +11,10 @@ This is the entry point for anyone, person or agent, working on the reel counter
 |---|---|
 | Phase 0: probe the swipe signal | Done |
 | Phase 1: reel counter | Done (Instagram and Facebook), checked on the owner's phone. TikTok ([issue #37](https://github.com/Masonwindu77/Scrolless/issues/37)), YouTube Shorts ([issue #38](https://github.com/Masonwindu77/Scrolless/issues/38)) and Snapchat Spotlight ([issue #39](https://github.com/Masonwindu77/Scrolless/issues/39)) built, counts checked on the owner's phone |
-| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for the YouTube mini player and for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is not yet checked |
-| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) built on a branch, not yet checked on a phone; the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) is built on its own branch, also not yet checked on a phone. Round 3 not started |
-| Feed videos ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6)) | Instagram Home built from the original project's unmerged `feat/instagram-home-reel-covers` and merged; works well enough to use, though the full phone checklist has not been confirmed. Facebook ([issue #60](https://github.com/Masonwindu77/Scrolless/issues/60)) not started: its feed has not been probed |
-| Several limits at once ([issue #34](https://github.com/Masonwindu77/Scrolless/issues/34)) | Built on a branch, not yet checked on a phone |
+| Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is checked on the owner's phone; the same fix for the YouTube mini player is not yet confirmed |
+| Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) and the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) built, not yet checked on a phone. Round 3 not started |
+| Feed videos | Instagram Home built from the original project's unmerged `feat/instagram-home-reel-covers` ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6)) and tried on the owner's phone: covers work well enough, not perfectly, and the full checklist is not confirmed. Facebook ([issue #60](https://github.com/Masonwindu77/Scrolless/issues/60)) not started: its feed has not been probed |
+| Several limits at once ([issue #34](https://github.com/Masonwindu77/Scrolless/issues/34)) | Built, not yet checked on a phone; in [PR #64](https://github.com/Masonwindu77/Scrolless/pull/64) |
 
 Everything marked done or built above, except several limits at once, is merged into `main`. Start new work from `main`.
 
@@ -169,7 +169,7 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 - `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
 - "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
 - One total across every counted app, read from `reel_counts` for today's date. A newly counted app joins it (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
-- Apps that aren't counted (other TikTok and YouTube packages, Lite apps) ignore the reel limit, before or after N. Other limits still apply there. What the reel limit should do in them is open in [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33).
+- Apps that aren't counted (other TikTok and YouTube packages, Lite apps) ignore the reel limit, before or after N. Other limits still apply there (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
 - Stories shown through the Stories setting follow the total in counted apps, Snapchat included, though they never add to it.
 - The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
@@ -254,7 +254,7 @@ Check on a phone, on Instagram, Facebook, YouTube Shorts and Spotlight: the whee
 
 ---
 
-## Feed videos ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6))
+## Feed videos ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6), Facebook in [issue #60](https://github.com/Masonwindu77/Scrolless/issues/60))
 
 - Videos play while there is time left. Once time is out, or in Block All, each video on Instagram Home is covered. Photos and scrolling stay usable, and touches pass through the cover.
 - Feed videos add no time and no reels (owner approved). They are not a viewing session: `FeedHider.kt` runs only when there is none, and checks once a second whether time is out.
