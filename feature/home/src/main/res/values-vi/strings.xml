@@ -52,12 +52,7 @@
     <string name="help_step3_description">Vẫn gặp sự cố\? Chúng tôi ở đây để giúp đỡ! Sử dụng nút bên dưới để liên hệ trên kho GitHub của chúng tôi.</string>
     <string name="help_step3_title">Liên hệ hỗ trợ</string>
     <string name="icons8_attribution">Các biểu tượng được cung cấp bởi Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Thời gian xem</string>
-    <string name="interval_timer_card_break_chip">Thời gian chặn</string>
     <string name="interval_timer_card_edit">Chỉnh sửa lịch trình</string>
-    <string name="interval_timer_card_set_schedule">Đặt lịch trình</string>
-    <string name="interval_timer_card_summary">Xem tối đa %1$s mỗi %2$s</string>
-    <string name="interval_timer_card_summary_empty">Đặt lịch trình đầu tiên để xen kẽ thời gian chặn và thời gian xem.</string>
     <string name="interval_timer_dialog_allowance_description">Thời gian bạn có thể xem video ngắn giữa các lần chặn.</string>
     <string name="interval_timer_dialog_allowance_label">Thời gian xem được phép</string>
     <string name="interval_timer_dialog_break_description">Scrolless chặn các ứng dụng được hỗ trợ trong khoảng thời gian này, sau đó cho phép bạn xem lại.</string>

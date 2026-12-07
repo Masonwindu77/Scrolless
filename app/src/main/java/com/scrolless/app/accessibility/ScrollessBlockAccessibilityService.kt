@@ -36,6 +36,7 @@ import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingResult
 import com.scrolless.app.core.model.ContentBlockAction
 import com.scrolless.app.core.model.ResolvedBlockableApp
+import com.scrolless.app.core.model.intervalRunsOutFirst
 import com.scrolless.app.core.repository.AlternativeStore
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.ReelCountStore
@@ -51,6 +52,7 @@ import com.scrolless.app.ui.overlay.BlockedContentOverlayManager
 import com.scrolless.app.ui.overlay.ContentCover
 import com.scrolless.app.ui.overlay.TimerOverlayManager
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -75,12 +77,11 @@ import timber.log.Timber
  *
  * Using Android's Accessibility framework, this service detects when the user enters specific apps
  * or screens (such as YouTube Shorts, Instagram Reels, or TikTok) and enforces blocking policies
- * according to the active [BlockOption]:
+ * according to the limits that are on, blocking as soon as any one of them is reached:
  * - [BlockOption.BlockAll]: Immediately blocks all detected content.
  * - [BlockOption.DailyLimit]: Allows usage up to a configured daily time limit.
  * - [BlockOption.IntervalTimer]: Allows usage within scheduled intervals.
  * - [BlockOption.ReelLimit]: Allows a configured number of counted reels per day.
- * - [BlockOption.NothingSelected]: No blocking is performed.
  *
  * Depending on the app, blocking is enforced either by:
  * - Performing automatic Back navigation to exit full-screen content, or
@@ -205,7 +206,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
                 override fun stopScroll() = blockedContentOverlayManager.stopFeedScroll()
             },
-            checkTimeUp = { powerManager.isInteractive && !isPauseActive() && blockingManager.shouldBlockContent() },
+            checkTimeUp = { app ->
+                powerManager.isInteractive && !isPauseActive() && blockingManager.shouldBlockContent(reelDetector.countsReels(app))
+            },
             scanFor = ::feedScan,
             onTimeUpChanged = ::refreshServiceConfig,
         )
@@ -244,13 +247,8 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
     private fun isPauseActive(now: Long = System.currentTimeMillis()): Boolean = pauseUntilMillis > now
 
-    private var currentActiveOption: BlockOption = BlockOption.NothingSelected
-
     private val isBlockingSuppressed: Boolean
-        get() = isPauseActive() || contentSession?.blockingSuppressed == true || isOutsideReelLimit()
-
-    private fun isOutsideReelLimit(): Boolean =
-        currentActiveOption == BlockOption.ReelLimit && contentSession?.let { !reelDetector.countsReels(it.app) } == true
+        get() = isPauseActive() || contentSession?.blockingSuppressed == true
 
     /** Currently tracked target app in the foreground, or null if unrelated. */
     private var currentForegroundBrainRotApp: ResolvedBlockableApp? = null
@@ -296,7 +294,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         } else {
             Timber.v("Periodic check running: elapsed=%d ms", elapsed)
             serviceScope.launch {
-                val action = blockingManager.onPeriodicCheck(elapsed)
+                val action = blockingManager.onPeriodicCheck(elapsed, reelDetector.countsReels(session.app))
                 if (viewingSession !== session) return@launch
                 when (action) {
                     is BlockingResult.BlockNow -> {
@@ -347,14 +345,13 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
 
         serviceScope.launch {
-            // Usage changes constantly; only the mode and its settings need a new handler.
+            // Usage changes constantly; only the limits and their settings need a new handler.
             blockingConfigRepository.observeConfig()
-                .map { it.activeOption to it.settings }
+                .map { it.enabledLimits to it.settings }
                 .distinctUntilChanged()
-                .collect { (option, settings) ->
-                    Timber.d("Blocking option changed: %s", option)
-                    currentActiveOption = option
-                    blockingManager.init(option, settings)
+                .collect { (limits, settings) ->
+                    Timber.d("Limits changed: %s", limits)
+                    blockingManager.init(limits, settings)
                     reconsiderVisibleContent()
                 }
         }
@@ -682,7 +679,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             val timerConfig = if (currentTimerOverlayEnabled) async { loadTimerConfig() } else null
             val dailyUsageMillis = sessionTracker.getDailyUsage()
             // Share this usage reading with the timer, including during a pause or DM exemption.
-            val shouldBlock = blockingManager.onEnterBlockedContent(dailyUsageMillis)
+            val shouldBlock = blockingManager.onEnterBlockedContent(dailyUsageMillis, reelDetector.countsReels(session.app))
             // Reading the limit may take time. Ignore the answer if the user has already left.
             if (viewingSession !== session) return@launch
             if (!isBlockingSuppressed && shouldBlock) {
@@ -736,7 +733,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
 
         Timber.v("Showing timer overlay")
         // This coroutine already runs on the main thread, so no Handler post is needed.
-        if (config.activeOption == BlockOption.IntervalTimer) {
+        if (config.intervalRunsOutFirst(dailyUsageMillis, System.currentTimeMillis())) {
             timerOverlayManager.showInterval(
                 sessionStartAt = session.startedAtMillis,
                 intervalUsage = config.intervalUsage,
@@ -869,16 +866,18 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         if (viewingSession !== session || isBlockingSuppressed) return
         when (val action = session.content.blockAction) {
             is ContentBlockAction.PerformGlobalAction -> {
+                val reason = if (userChoseToLeave) null else blockReason(session)
+                if (viewingSession !== session || isBlockingSuppressed) return
                 performGlobalAction(action.action)
                 when {
-                    userChoseToLeave -> recheckAfterLeaving(session)
+                    reason == null -> recheckAfterLeaving(session)
 
                     offersWheel(session) -> {
                         delay(wheelDelayMillis(session.app.app))
-                        showInterrupter(session)
+                        showInterrupter(reason)
                     }
 
-                    else -> showBlockedNotice(session)
+                    else -> showBlockedNotice(reason)
                 }
             }
 
@@ -920,15 +919,29 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         )
     }
 
-    private suspend fun blockReason(session: ContentSession): String =
-        blockedMessage(this, loadTimerConfig(), session.startedAtMillis, System.currentTimeMillis())
+    /** Failing to read the usage must not stop the block, only make the message general. */
+    private suspend fun blockReason(session: ContentSession): String = try {
+        blockedMessage(
+            context = this,
+            config = blockingConfigRepository.getConfig(),
+            dailyUsageMillis = sessionTracker.getDailyUsage(),
+            reelsToday = reelCountStore.observeDay(LocalDate.now()).first().values.sum(),
+            reelsCounted = reelDetector.countsReels(session.app),
+            viewingStartedAtMillis = session.startedAtMillis,
+            nowMillis = System.currentTimeMillis(),
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.w(e, "Could not work out why content was blocked")
+        getString(R.string.blocked_message_default)
+    }
 
     private fun offersWheel(session: ContentSession): Boolean =
         reelDetector.countsReels(session.app) && showsInterrupter(session.app.app, session.content.isStories)
 
     /** Offers something else to do, with the reason for the block above it. */
-    private suspend fun showInterrupter(session: ContentSession) {
-        val reason = blockReason(session)
+    private suspend fun showInterrupter(reason: String) {
         blockedNotice.hide()
         val now = LocalDateTime.now()
         val items = offeredItems(now.hour, now.dayOfWeek, alternativeStore.getAll())
@@ -936,9 +949,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
     }
 
     /** Says why the user was just sent back. Covered apps already say so on their cover. */
-    private suspend fun showBlockedNotice(session: ContentSession) {
+    private fun showBlockedNotice(reason: String) {
         blockedNotice.show(
-            blockReason(session),
+            reason,
             BlockCardOverlayManager.Button(R.string.blocked_message_ok) {
                 // If Back didn't leave the video, check again rather than leaving it unblocked.
                 refreshDetectedContent()
@@ -990,8 +1003,9 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
         }
         serviceScope.launch {
             if (!current.isCovered) {
+                val elapsed = System.currentTimeMillis() - current.startedAtMillis
                 val shouldBlock = !isBlockingSuppressed &&
-                    blockingManager.onPeriodicCheck(System.currentTimeMillis() - current.startedAtMillis) == BlockingResult.BlockNow
+                    blockingManager.onPeriodicCheck(elapsed, reelDetector.countsReels(current.app)) == BlockingResult.BlockNow
                 // A waiting kick-out no longer applies once the settings or a pause allow viewing.
                 cancelKickOut()
                 if (shouldBlock) {
@@ -1002,7 +1016,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
                 }
             } else {
                 // Query blocking policy without starting a viewing session or recording usage prematurely.
-                val shouldBlock = blockingManager.shouldBlockContent()
+                val shouldBlock = blockingManager.shouldBlockContent(reelDetector.countsReels(current.app))
                 if (contentSession !== current || (shouldBlock && !isBlockingSuppressed)) {
                     scheduleCoveredContentCheck()
                     return@launch

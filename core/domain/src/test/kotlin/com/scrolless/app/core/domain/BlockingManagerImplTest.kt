@@ -52,75 +52,93 @@ class BlockingManagerImplTest {
     @Test
     fun `a reel limit selected before it was configured blocks nothing`() = runTest {
         reelCounts.today = mapOf(BlockableApp.REELS to 50)
-        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 0))
+        manager.init(setOf(BlockOption.ReelLimit), BlockingSettings(reelLimit = 0))
 
-        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
-        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L, reelsCounted = true))
+        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L, reelsCounted = true))
     }
 
     @Test
     fun `a reel limit counts today's reels across every counted app`() = runTest {
-        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 10))
+        manager.init(setOf(BlockOption.ReelLimit), BlockingSettings(reelLimit = 10))
 
         reelCounts.today = mapOf(BlockableApp.REELS to 6, BlockableApp.FACEBOOK to 3)
-        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
-        assertEquals(BlockingResult.CheckLater(1_000L), manager.onPeriodicCheck(elapsedTime = 0L))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 0L, reelsCounted = true))
+        assertEquals(BlockingResult.CheckLater(1_000L), manager.onPeriodicCheck(elapsedTime = 0L, reelsCounted = true))
 
         reelCounts.today = mapOf(BlockableApp.REELS to 6, BlockableApp.FACEBOOK to 4)
-        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 0L))
-        assertEquals(BlockingResult.BlockNow, manager.onPeriodicCheck(elapsedTime = 0L))
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 0L, reelsCounted = true))
+        assertEquals(BlockingResult.BlockNow, manager.onPeriodicCheck(elapsedTime = 0L, reelsCounted = true))
     }
 
     @Test
     fun `a reel limit only looks at the current day`() = runTest {
-        manager.init(BlockOption.ReelLimit, BlockingSettings(reelLimit = 3))
+        manager.init(setOf(BlockOption.ReelLimit), BlockingSettings(reelLimit = 3))
         reelCounts.today = mapOf(BlockableApp.REELS to 2)
         reelCounts.otherDay = mapOf(BlockableApp.REELS to 40)
 
-        assertFalse(manager.shouldBlockContent())
+        assertFalse(manager.shouldBlockContent(reelsCounted = true))
     }
 
     @Test
     fun `covered content query follows current policy without a viewing session`() = runTest {
-        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 30_000L))
-        assertTrue(manager.shouldBlockContent())
-        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 120_000L))
-        assertFalse(manager.shouldBlockContent())
-        manager.init(BlockOption.BlockAll, BlockingSettings())
-        assertTrue(manager.shouldBlockContent())
-        manager.init(BlockOption.NothingSelected, BlockingSettings())
-        assertFalse(manager.shouldBlockContent())
+        manager.init(setOf(BlockOption.DailyLimit), BlockingSettings(dailyLimitMillis = 30_000L))
+        assertTrue(manager.shouldBlockContent(reelsCounted = true))
+        manager.init(setOf(BlockOption.DailyLimit), BlockingSettings(dailyLimitMillis = 120_000L))
+        assertFalse(manager.shouldBlockContent(reelsCounted = true))
+        manager.init(setOf(BlockOption.BlockAll), BlockingSettings())
+        assertTrue(manager.shouldBlockContent(reelsCounted = true))
+        manager.init(emptySet(), BlockingSettings())
+        assertFalse(manager.shouldBlockContent(reelsCounted = true))
     }
 
     @Test
     fun `a daily limit selected before it was configured blocks nothing`() = runTest {
-        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 0L))
+        manager.init(setOf(BlockOption.DailyLimit), BlockingSettings(dailyLimitMillis = 0L))
 
-        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
-        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L, reelsCounted = true))
+        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L, reelsCounted = true))
     }
 
     @Test
     fun `an interval timer selected before it was configured blocks nothing`() = runTest {
-        manager.init(BlockOption.IntervalTimer, BlockingSettings(intervalAllowanceMillis = 0L, intervalLengthMillis = 0L))
+        manager.init(setOf(BlockOption.IntervalTimer), BlockingSettings(intervalAllowanceMillis = 0L, intervalLengthMillis = 0L))
 
-        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
-        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L, reelsCounted = true))
+        assertEquals(BlockingResult.Continue, manager.onPeriodicCheck(elapsedTime = 60_000L, reelsCounted = true))
     }
 
     @Test
     fun `a configured daily limit blocks once it is reached`() = runTest {
-        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 30_000L))
+        manager.init(setOf(BlockOption.DailyLimit), BlockingSettings(dailyLimitMillis = 30_000L))
 
-        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L))
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 60_000L, reelsCounted = true))
     }
 
     @Test
     fun `entry uses the supplied usage shared with the timer`() = runTest {
-        manager.init(BlockOption.DailyLimit, BlockingSettings(dailyLimitMillis = 30_000L))
+        manager.init(setOf(BlockOption.DailyLimit), BlockingSettings(dailyLimitMillis = 30_000L))
 
-        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 10_000L))
-        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 30_000L))
+        assertFalse(manager.onEnterBlockedContent(dailyUsageMillis = 10_000L, reelsCounted = true))
+        assertTrue(manager.onEnterBlockedContent(dailyUsageMillis = 30_000L, reelsCounted = true))
+    }
+
+    @Test
+    fun `the first limit reached blocks when several are on`() = runTest {
+        val limits = setOf(BlockOption.DailyLimit, BlockOption.ReelLimit)
+        manager.init(limits, BlockingSettings(dailyLimitMillis = 120_000L, reelLimit = 10))
+        reelCounts.today = mapOf(BlockableApp.REELS to 10)
+
+        assertTrue(manager.shouldBlockContent(reelsCounted = true))
+        assertFalse(manager.shouldBlockContent(reelsCounted = false))
+    }
+
+    @Test
+    fun `an unconfigured limit does not stop a configured one`() = runTest {
+        val limits = setOf(BlockOption.ReelLimit, BlockOption.DailyLimit)
+        manager.init(limits, BlockingSettings(dailyLimitMillis = 30_000L, reelLimit = 0))
+
+        assertTrue(manager.shouldBlockContent(reelsCounted = true))
     }
 
     private class FakeSessionTracker(private val dailyUsageMillis: Long) : SessionTracker {
@@ -143,7 +161,7 @@ class BlockingManagerImplTest {
     private class NoopBlockingConfigRepository : BlockingConfigRepository {
         override fun observeConfig(): Flow<BlockingConfig> = flowOf(BlockingConfig())
         override suspend fun getConfig(): BlockingConfig = BlockingConfig()
-        override suspend fun setActiveOption(option: BlockOption) = Unit
+        override suspend fun setLimitEnabled(limit: BlockOption, enabled: Boolean) = Unit
         override suspend fun configureDailyLimit(limitMillis: Long) = Unit
         override suspend fun configureReelLimit(reels: Int) = Unit
         override suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long) = Unit

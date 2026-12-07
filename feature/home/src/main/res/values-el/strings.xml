@@ -52,12 +52,7 @@
     <string name="help_step3_description">Έχετε ακόμα προβλήματα; Είμαστε εδώ για να βοηθήσουμε! Χρησιμοποιήστε το παρακάτω κουμπί για να επικοινωνήσετε μαζί μας στο αποθετήριο GitHub.</string>
     <string name="help_step3_title">Επικοινωνία με την Υποστήριξη</string>
     <string name="icons8_attribution">Εικονίδια παρέχονται από την Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Χρόνος παρακολούθησης</string>
-    <string name="interval_timer_card_break_chip">Διάρκεια αποκλεισμού</string>
     <string name="interval_timer_card_edit">Επεξεργασία προγράμματος</string>
-    <string name="interval_timer_card_set_schedule">Ορισμός προγράμματος</string>
-    <string name="interval_timer_card_summary">Παρακολουθήστε έως %1$s κάθε %2$s</string>
-    <string name="interval_timer_card_summary_empty">Ορίστε το πρώτο σας πρόγραμμα για να εναλλάσσονται περίοδοι αποκλεισμού και χρόνος παρακολούθησης.</string>
     <string name="interval_timer_dialog_allowance_description">Πόσο χρόνο μπορείτε να παρακολουθείτε σύντομα βίντεο ανάμεσα στους αποκλεισμούς.</string>
     <string name="interval_timer_dialog_allowance_label">Επιτρεπόμενος χρόνος παρακολούθησης</string>
     <string name="interval_timer_dialog_break_description">Το Scrolless διατηρεί τις υποστηριζόμενες εφαρμογές αποκλεισμένες για αυτό το διάστημα και μετά μπορείτε να παρακολουθήσετε ξανά.</string>

@@ -52,12 +52,7 @@
     <string name="help_step3_description">まだ問題がありますか？喜んでお手伝いします！以下のボタンを使用して、GitHubリポジトリでお問い合わせください。</string>
     <string name="help_step3_title">サポートに連絡</string>
     <string name="icons8_attribution">Icons8 (icons8.com) 提供のアイコン</string>
-    <string name="interval_timer_card_allowance_chip">視聴時間</string>
-    <string name="interval_timer_card_break_chip">ブロック時間</string>
     <string name="interval_timer_card_edit">スケジュールを編集</string>
-    <string name="interval_timer_card_set_schedule">スケジュールを設定</string>
-    <string name="interval_timer_card_summary">%2$sごとに最大%1$s視聴</string>
-    <string name="interval_timer_card_summary_empty">最初のスケジュールを設定して、ブロック時間と視聴時間を交互に繰り返しましょう。</string>
     <string name="interval_timer_dialog_allowance_description">ブロック時間の合間にショート動画を視聴できる時間です。</string>
     <string name="interval_timer_dialog_allowance_label">許可される視聴時間</string>
     <string name="interval_timer_dialog_break_description">Scrollessはこの時間だけ対応アプリをブロックし、その後また視聴できるようにします。</string>

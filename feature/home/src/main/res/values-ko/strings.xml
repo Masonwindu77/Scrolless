@@ -52,12 +52,7 @@
     <string name="help_step3_description">그래도 문제가 있나요\? 언제든 도와드릴게요! 아래 버튼을 눌러 GitHub 저장소로 문의해 주세요.</string>
     <string name="help_step3_title">지원 문의</string>
     <string name="icons8_attribution">아이콘 제공: Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">시청 시간</string>
-    <string name="interval_timer_card_break_chip">휴식 시간</string>
     <string name="interval_timer_card_edit">일정 수정</string>
-    <string name="interval_timer_card_set_schedule">일정 설정</string>
-    <string name="interval_timer_card_summary">%2$s마다 최대 %1$s 시청</string>
-    <string name="interval_timer_card_summary_empty">첫 일정을 설정해 휴식과 시청 시간을 번갈아 가져 보세요.</string>
     <string name="interval_timer_dialog_allowance_description">휴식 사이에 짧은 동영상을 시청할 수 있는 시간이에요.</string>
     <string name="interval_timer_dialog_allowance_label">허용 시청 시간</string>
     <string name="interval_timer_dialog_break_description">Scrolless가 이 시간 동안 지원 앱을 차단한 뒤, 다시 시청할 수 있게 해 줘요.</string>

@@ -52,12 +52,7 @@
     <string name="help_step3_description">May problema pa rin\? Nandito kami para tumulong! Gamitin ang button sa ibaba para makipag-ugnayan sa amin sa GitHub repo.</string>
     <string name="help_step3_title">Makipag-ugnayan sa suporta</string>
     <string name="icons8_attribution">Mga icon mula sa Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Oras ng panonood</string>
-    <string name="interval_timer_card_break_chip">Haba ng pahinga</string>
     <string name="interval_timer_card_edit">I-edit ang iskedyul</string>
-    <string name="interval_timer_card_set_schedule">Magtakda ng iskedyul</string>
-    <string name="interval_timer_card_summary">Manood nang hanggang %1$s kada %2$s</string>
-    <string name="interval_timer_card_summary_empty">Itakda ang una mong iskedyul para magsalitan ang pahinga at oras ng panonood.</string>
     <string name="interval_timer_dialog_allowance_description">Gaano katagal ka puwedeng manood ng shorts sa pagitan ng mga pahinga.</string>
     <string name="interval_timer_dialog_allowance_label">Pinapayagang oras ng panonood</string>
     <string name="interval_timer_dialog_break_description">Iba-block ng Scrolless ang mga suportadong app nang ganito katagal, saka ka puwedeng manood ulit.</string>

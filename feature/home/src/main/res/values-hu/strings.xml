@@ -52,12 +52,7 @@
     <string name="help_step3_description">Még mindig problémáid vannak\? Itt vagyunk, hogy segítsünk! Az alábbi gombbal felveheted velünk a kapcsolatot a GitHub-tárolónkban.</string>
     <string name="help_step3_title">Kapcsolatfelvétel az ügyfélszolgálattal</string>
     <string name="icons8_attribution">Ikonok az Icons8-tól (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Nézési idő</string>
-    <string name="interval_timer_card_break_chip">Blokkolás hossza</string>
     <string name="interval_timer_card_edit">Ütemezés szerkesztése</string>
-    <string name="interval_timer_card_set_schedule">Ütemezés beállítása</string>
-    <string name="interval_timer_card_summary">Nézz akár %1$s-t minden %2$s-ben</string>
-    <string name="interval_timer_card_summary_empty">Állítsd be az első ütemezést, hogy váltakozzanak a blokkolási időszakok és a nézési idő.</string>
     <string name="interval_timer_dialog_allowance_description">Mennyi ideig nézhetsz rövid videókat két blokkolás között.</string>
     <string name="interval_timer_dialog_allowance_label">Engedélyezett nézési idő</string>
     <string name="interval_timer_dialog_break_description">A Scrolless ennyi ideig tartja blokkolva a támogatott alkalmazásokat, utána ismét nézhetsz.</string>

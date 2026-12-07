@@ -36,7 +36,12 @@ class SessionReelCountMigrationTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private fun openDatabase() = Room.databaseBuilder(context, ScrollessDatabase::class.java, "migration.db")
-        .addMigrations(ScrollessDatabase.MIGRATION_14_15, ScrollessDatabase.MIGRATION_15_16, ScrollessDatabase.MIGRATION_16_17)
+        .addMigrations(
+            ScrollessDatabase.MIGRATION_14_15,
+            ScrollessDatabase.MIGRATION_15_16,
+            ScrollessDatabase.MIGRATION_16_17,
+            ScrollessDatabase.MIGRATION_17_18,
+        )
         .allowMainThreadQueries()
         .build()
 
@@ -45,7 +50,7 @@ class SessionReelCountMigrationTest {
         openDatabase().apply {
             val db = openHelper.writableDatabase
             db.execSQL("DROP TABLE session_segments")
-            db.rebuildUserSettingsWithoutReelLimit()
+            db.replaceUserSettingsWithVersion(14)
             ScrollessDatabase.MIGRATION_4_5.migrate(db)
             db.execSQL("INSERT INTO session_segments (app, durationMillis, startDateTime) VALUES ('REELS', 5000, '2026-01-02T10:00:00')")
             db.version = 14

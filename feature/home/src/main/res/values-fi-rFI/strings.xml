@@ -52,12 +52,7 @@
     <string name="help_step3_description">Onko sinulla edelleen ongelmia\? Olemme täällä auttamassa! Käytä alla olevaa painiketta ottaaksesi meihin yhteyttä GitHub-repositoriossamme.</string>
     <string name="help_step3_title">Ota yhteyttä tukeen</string>
     <string name="icons8_attribution">Kuvakkeet tarjoaa Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Katseluaika</string>
-    <string name="interval_timer_card_break_chip">Eston kesto</string>
     <string name="interval_timer_card_edit">Muokkaa aikataulua</string>
-    <string name="interval_timer_card_set_schedule">Aseta aikataulu</string>
-    <string name="interval_timer_card_summary">Katso enintään %1$s joka %2$s</string>
-    <string name="interval_timer_card_summary_empty">Aseta ensimmäinen aikataulusi, niin estojaksot ja katseluaika vuorottelevat.</string>
     <string name="interval_timer_dialog_allowance_description">Kuinka kauan voit katsoa lyhytvideoita estojen välillä.</string>
     <string name="interval_timer_dialog_allowance_label">Sallittu katseluaika</string>
     <string name="interval_timer_dialog_break_description">Scrolless pitää tuetut sovellukset estettyinä näin kauan, minkä jälkeen voit taas katsoa.</string>

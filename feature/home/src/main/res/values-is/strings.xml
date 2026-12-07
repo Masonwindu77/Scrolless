@@ -52,12 +52,7 @@
     <string name="help_step3_description">Ertu enn í vandræðum\? Við erum hér til að hjálpa! Notaðu hnappinn hér fyrir neðan til að hafa samband í gegnum GitHub-safnið okkar.</string>
     <string name="help_step3_title">Hafa samband við aðstoð</string>
     <string name="icons8_attribution">Tákn frá Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Áhorfstími</string>
-    <string name="interval_timer_card_break_chip">Lokunartími</string>
     <string name="interval_timer_card_edit">Breyta áætlun</string>
-    <string name="interval_timer_card_set_schedule">Stilla áætlun</string>
-    <string name="interval_timer_card_summary">Horfa í allt að %1$s á %2$s fresti</string>
-    <string name="interval_timer_card_summary_empty">Settu upp fyrstu áætlunina þína til að skipta á milli lokunartímabila og áhorfstíma.</string>
     <string name="interval_timer_dialog_allowance_description">Hversu lengi þú mátt horfa á stutt myndbönd á milli lokunartímabila.</string>
     <string name="interval_timer_dialog_allowance_label">Leyfilegur áhorfstími</string>
     <string name="interval_timer_dialog_break_description">Scrolless heldur studdum forritum lokuðum svona lengi og leyfir þér svo að horfa aftur.</string>

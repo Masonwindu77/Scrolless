@@ -52,12 +52,7 @@
     <string name="help_step3_description">Encara tens problemes\? Estem aquí per ajudar-te! Utilitza el botó següent per contactar-nos al nostre repositori de GitHub.</string>
     <string name="help_step3_title">Contacta amb el suport</string>
     <string name="icons8_attribution">Icones proporcionades per Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Temps de visualització</string>
-    <string name="interval_timer_card_break_chip">Durada del bloqueig</string>
     <string name="interval_timer_card_edit">Editar horari</string>
-    <string name="interval_timer_card_set_schedule">Establir horari</string>
-    <string name="interval_timer_card_summary">Mira fins a %1$s cada %2$s</string>
-    <string name="interval_timer_card_summary_empty">Estableix el teu primer horari per alternar períodes de bloqueig i temps de visualització.</string>
     <string name="interval_timer_dialog_allowance_description">Quant de temps pots veure vídeos curts entre períodes de bloqueig.</string>
     <string name="interval_timer_dialog_allowance_label">Temps de visualització permès</string>
     <string name="interval_timer_dialog_break_description">Scrolless manté les aplicacions compatibles bloquejades durant aquest temps i després et deixa tornar a veure vídeos.</string>

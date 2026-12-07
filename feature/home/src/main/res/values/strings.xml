@@ -15,7 +15,7 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="accessibility_explainer_icon_description">Accessibility Permission Icon</string>
 
     <string name="accessibility_explainer_not_now_button">Not Now</string>
@@ -130,19 +130,7 @@
 
     <!-- Interval timer: a "break" is the blocked period (apps are blocked); "watch time" is the period in between when short videos are allowed. -->
 
-    <string name="interval_timer_card_allowance_chip">Watch time</string>
-
-    <string name="interval_timer_card_break_chip">Break length</string>
-
     <string name="interval_timer_card_edit">Edit schedule</string>
-
-    <string name="interval_timer_card_set_schedule">Set schedule</string>
-
-    <!-- %1$s is the allowed watch time and %2$s the break length, both short durations such as "5m" or "1h". -->
-
-    <string name="interval_timer_card_summary">Watch up to %1$s every %2$s</string>
-
-    <string name="interval_timer_card_summary_empty">Set your first schedule to alternate breaks and watch time.</string>
 
     <string name="interval_timer_dialog_allowance_description">How long you can watch shorts between breaks.</string>
 
@@ -169,6 +157,11 @@
 
 
     <string name="limit_chip">%1$s limit</string>
+
+    <!-- Lines under the usage ring for the other limits that are on. The times are short durations such as "42m". -->
+    <string name="limit_line_daily" tools:ignore="MissingTranslation">Daily %1$s / %2$s</string>
+    <string name="limit_line_interval" tools:ignore="MissingTranslation">Interval %1$s / %2$s every %3$s</string>
+    <string name="limit_line_reels" tools:ignore="MissingTranslation">Reels %1$d / %2$d</string>
 
     <string name="next_step_1">Select a blocking mode</string>
 
@@ -219,7 +212,7 @@
     <string name="reel_count_of_limit">%1$d / %2$d</string>
     <string name="reel_limit_configure_content_description">Configure reel limit</string>
     <string name="reel_limit_dialog_title">Reels per day</string>
-    <string name="reel_limit_dialog_hint">Counts Instagram, Facebook, TikTok, YouTube Shorts and Spotlight videos together. Other apps are not limited.</string>
+    <string name="reel_limit_dialog_hint">Counts Instagram, Facebook, TikTok, YouTube Shorts and Spotlight videos together. It does not apply to other apps.</string>
     <string name="reel_limit_dialog_field_label">Number of reels</string>
     <string name="reel_limit_dialog_confirm">Save</string>
     <string name="reel_limit_dialog_cancel">Cancel</string>

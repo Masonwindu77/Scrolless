@@ -52,12 +52,7 @@
     <string name="help_step3_description">I dalje imate problema\? Ovdje smo da vam pomognemo! Koristite gumb ispod da nas kontaktirate na našem GitHub repozitoriju.</string>
     <string name="help_step3_title">Kontaktirajte podršku</string>
     <string name="icons8_attribution">Ikone pruža Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Vrijeme gledanja</string>
-    <string name="interval_timer_card_break_chip">Trajanje blokade</string>
     <string name="interval_timer_card_edit">Uredi raspored</string>
-    <string name="interval_timer_card_set_schedule">Postavi raspored</string>
-    <string name="interval_timer_card_summary">Gledajte do %1$s svakih %2$s</string>
-    <string name="interval_timer_card_summary_empty">Postavite prvi raspored kako bi se izmjenjivale blokade i vrijeme gledanja.</string>
     <string name="interval_timer_dialog_allowance_description">Koliko dugo možete gledati kratke videozapise između blokada.</string>
     <string name="interval_timer_dialog_allowance_label">Dopušteno vrijeme gledanja</string>
     <string name="interval_timer_dialog_break_description">Scrolless toliko dugo drži podržane aplikacije blokiranima, a zatim vam ponovno dopušta gledanje.</string>

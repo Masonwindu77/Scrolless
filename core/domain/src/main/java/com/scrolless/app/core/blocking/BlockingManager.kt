@@ -23,16 +23,17 @@ import com.scrolless.app.core.model.BlockingSettings
 /**
  * Runs blocking checks during a viewing session.
  *
- * Call [init] when the blocking option changes. For each viewing session, call
- * [onEnterBlockedContent], then [onPeriodicCheck] while the session is active, and finally
- * [onExitBlockedContent].
+ * Call [init] when the limits change. For each viewing session, call [onEnterBlockedContent], then
+ * [onPeriodicCheck] while the session is active, and finally [onExitBlockedContent].
+ *
+ * `reelsCounted` says whether the app on screen has its reels counted. The reel limit only applies there.
  */
 interface BlockingManager {
 
     /**
-     * Initializes the manager with the selected mode and the settings that enforce it.
+     * Initializes the manager with the limits that are on and the settings that enforce them.
      */
-    suspend fun init(option: BlockOption, settings: BlockingSettings)
+    suspend fun init(limits: Set<BlockOption>, settings: BlockingSettings)
 
     /**
      * Starts a viewing session.
@@ -40,17 +41,17 @@ interface BlockingManager {
      * @param dailyUsageMillis Saved daily usage, also used by the viewing timer.
      * @return `true` when the content should be closed immediately.
      */
-    suspend fun onEnterBlockedContent(dailyUsageMillis: Long): Boolean
+    suspend fun onEnterBlockedContent(dailyUsageMillis: Long, reelsCounted: Boolean): Boolean
 
     /** Checks whether covered content must remain blocked, without opening a viewing session. */
-    suspend fun shouldBlockContent(): Boolean
+    suspend fun shouldBlockContent(reelsCounted: Boolean): Boolean
 
     /**
      * Checks the active viewing session.
      *
      * @param elapsedTime Time since the session started, in milliseconds.
      */
-    suspend fun onPeriodicCheck(elapsedTime: Long): BlockingResult
+    suspend fun onPeriodicCheck(elapsedTime: Long, reelsCounted: Boolean): BlockingResult
 
     /**
      * Finishes a viewing session.

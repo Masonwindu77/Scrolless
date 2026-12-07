@@ -52,12 +52,7 @@
     <string name="help_step3_description">Încă ai probleme? Suntem aici să te ajutăm. Folosește butonul de mai jos pentru a ne contacta în depozitul nostru GitHub.</string>
     <string name="help_step3_title">Contactează suportul</string>
     <string name="icons8_attribution">Pictograme furnizate de Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Timp de vizionare</string>
-    <string name="interval_timer_card_break_chip">Durata blocării</string>
     <string name="interval_timer_card_edit">Editează programul</string>
-    <string name="interval_timer_card_set_schedule">Setează programul</string>
-    <string name="interval_timer_card_summary">Vizionează până la %1$s la fiecare %2$s</string>
-    <string name="interval_timer_card_summary_empty">Setează primul program pentru a alterna perioadele de blocare cu timpul de vizionare.</string>
     <string name="interval_timer_dialog_allowance_description">Cât timp poți viziona videoclipuri scurte între două perioade de blocare.</string>
     <string name="interval_timer_dialog_allowance_label">Timp de vizionare permis</string>
     <string name="interval_timer_dialog_break_description">Scrolless menține aplicațiile compatibile blocate atât timp, apoi poți viziona din nou.</string>

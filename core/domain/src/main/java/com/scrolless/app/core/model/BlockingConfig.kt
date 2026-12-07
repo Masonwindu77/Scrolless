@@ -21,14 +21,14 @@ import androidx.compose.runtime.Immutable
 /** The state of blocking right now, in one snapshot. */
 @Immutable
 data class BlockingConfig(
-    val activeOption: BlockOption = BlockOption.NothingSelected,
+    val enabledLimits: Set<BlockOption> = emptySet(),
     val settings: BlockingSettings = BlockingSettings(),
     val intervalUsage: IntervalUsage = IntervalUsage.NOT_STARTED,
 )
 
 /**
- * What every mode is configured with, kept even while another mode is selected so switching back
- * restores it. `0` means the mode was never configured.
+ * What every limit is configured with, kept while it is off so switching it back on restores it. `0`
+ * means the limit was never configured.
  */
 @Immutable
 data class BlockingSettings(

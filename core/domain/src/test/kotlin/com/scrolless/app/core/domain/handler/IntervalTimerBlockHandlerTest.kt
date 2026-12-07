@@ -136,7 +136,7 @@ class IntervalTimerBlockHandlerTest : BaseTest() {
         var recordedSession: Pair<Long, Long>? = null
 
         private fun config() = BlockingConfig(
-            activeOption = BlockOption.IntervalTimer,
+            enabledLimits = setOf(BlockOption.IntervalTimer),
             settings = BlockingSettings(
                 intervalAllowanceMillis = ALLOWANCE_MILLIS,
                 intervalLengthMillis = INTERVAL_LENGTH_MILLIS,
@@ -148,7 +148,7 @@ class IntervalTimerBlockHandlerTest : BaseTest() {
 
         override suspend fun getConfig(): BlockingConfig = config()
 
-        override suspend fun setActiveOption(option: BlockOption) = Unit
+        override suspend fun setLimitEnabled(limit: BlockOption, enabled: Boolean) = Unit
 
         override suspend fun configureDailyLimit(limitMillis: Long) = Unit
 

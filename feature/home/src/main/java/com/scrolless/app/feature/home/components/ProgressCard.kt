@@ -79,7 +79,7 @@ import kotlinx.coroutines.isActive
 
 @Composable
 fun ProgressCard(
-    blockOption: BlockOption,
+    blockOption: BlockOption?,
     progress: Int,
     currentUsage: Long,
     limitMillis: Long,
@@ -90,6 +90,7 @@ fun ProgressCard(
     reelLimit: Int = 0,
     listSessionSegments: List<SessionSegment> = emptyList(),
     onClick: () -> Unit = {},
+    belowRing: @Composable () -> Unit = {},
 ) {
     val clampedProgress = progress.coerceIn(0, 100)
 
@@ -298,6 +299,8 @@ fun ProgressCard(
             }
         }
 
+        belowRing()
+
         // Legend showing per-app usage
         AppUsageLegend(
             items = legendItems,
@@ -314,7 +317,7 @@ fun ProgressCard(
  * Keyed on the window schedule only, so recording usage does not restart the countdown.
  */
 @Composable
-private fun rememberIntervalRemainingTime(isRunning: Boolean, startMillis: Long, lengthMillis: Long): Long {
+internal fun rememberIntervalRemainingTime(isRunning: Boolean, startMillis: Long, lengthMillis: Long): Long {
     val isInspectionMode = LocalInspectionMode.current
     val schedule = remember(startMillis) { IntervalUsage(startMillis = startMillis, usageMillis = 0L) }
 
@@ -386,7 +389,7 @@ fun ProgressCardPreview() {
     ScrollessTheme(darkTheme = true) {
         Surface {
             ProgressCard(
-                blockOption = BlockOption.NothingSelected,
+                blockOption = null,
                 progress = 0,
                 currentUsage = 3600000L,
                 limitMillis = 0L,

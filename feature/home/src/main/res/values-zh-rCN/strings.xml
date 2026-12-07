@@ -52,12 +52,7 @@
     <string name="help_step3_description">仍然有问题？我们随时为你提供帮助！使用下面的按钮在我们的 GitHub 仓库上联系我们。</string>
     <string name="help_step3_title">联系支持</string>
     <string name="icons8_attribution">图标由 Icons8 (icons8.com) 提供</string>
-    <string name="interval_timer_card_allowance_chip">观看时间</string>
-    <string name="interval_timer_card_break_chip">拦截时长</string>
     <string name="interval_timer_card_edit">编辑日程</string>
-    <string name="interval_timer_card_set_schedule">设置日程</string>
-    <string name="interval_timer_card_summary">每 %2$s 观看长达 %1$s</string>
-    <string name="interval_timer_card_summary_empty">设置第一个日程，让拦截时段与观看时间交替进行。</string>
     <string name="interval_timer_dialog_allowance_description">两次拦截之间，你可以观看短视频的时长。</string>
     <string name="interval_timer_dialog_allowance_label">允许观看时长</string>
     <string name="interval_timer_dialog_break_description">Scrolless 会在这段时间内拦截支持的应用，之后你就可以再次观看。</string>

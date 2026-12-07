@@ -52,12 +52,7 @@
     <string name="help_step3_description">Har du framleis problem\? Vi er her for å hjelpe! Bruk knappen nedanfor for å kontakte oss på GitHub-repoet vårt.</string>
     <string name="help_step3_title">Kontakt støtte</string>
     <string name="icons8_attribution">Ikon levert av Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Sjåtid</string>
-    <string name="interval_timer_card_break_chip">Blokkeringstid</string>
     <string name="interval_timer_card_edit">Rediger tidsplan</string>
-    <string name="interval_timer_card_set_schedule">Sett tidsplan</string>
-    <string name="interval_timer_card_summary">Sjå opptil %1$s kvar %2$s</string>
-    <string name="interval_timer_card_summary_empty">Sett den første tidsplanen din for å veksle mellom blokkeringsperiodar og sjåtid.</string>
     <string name="interval_timer_dialog_allowance_description">Kor lenge du kan sjå korte videoar mellom blokkeringsperiodane.</string>
     <string name="interval_timer_dialog_allowance_label">Tillaten sjåtid</string>
     <string name="interval_timer_dialog_break_description">Scrolless held støtta appar blokkerte så lenge, og så kan du sjå igjen.</string>

@@ -88,11 +88,24 @@ class BlockingConfigRepositoryImplTest {
     }
 
     @Test
-    fun `selecting a mode does not overwrite its saved settings`() = runTest {
-        repository.setActiveOption(BlockOption.DailyLimit)
+    fun `switching a limit changes only its own switch and none of the settings`() = runTest {
+        repository.setLimitEnabled(BlockOption.DailyLimit, enabled = true)
 
-        coVerify(exactly = 1) { dao.setActiveBlockOption(BlockOption.DailyLimit) }
+        coVerify(exactly = 1) { dao.setDailyLimitEnabled(true) }
+        coVerify(exactly = 0) { dao.setBlockAllEnabled(any()) }
+        coVerify(exactly = 0) { dao.setIntervalTimerEnabled(any()) }
+        coVerify(exactly = 0) { dao.setReelLimitEnabled(any()) }
         coVerify(exactly = 0) { dao.configureDailyLimit(any()) }
+    }
+
+    @Test
+    fun `every switch that is on reaches the config`() = runTest {
+        coEvery { dao.getUserSettings() } returns config().copy(blockAllEnabled = true, reelLimitEnabled = true)
+
+        assertEquals(
+            setOf(BlockOption.BlockAll, BlockOption.IntervalTimer, BlockOption.ReelLimit),
+            repository.getConfig().enabledLimits,
+        )
     }
 
     @Test
@@ -122,9 +135,9 @@ class BlockingConfigRepositoryImplTest {
     }
 
     @Test
-    fun `a session that started in interval mode is recorded after another mode is selected`() = runTest {
+    fun `a session that started with the interval on is recorded after it is switched off`() = runTest {
         coEvery { dao.getUserSettings() } returns config(
-            activeOption = BlockOption.DailyLimit,
+            intervalOn = false,
             windowStartMillis = 1_000L,
             usageMillis = 10_000L,
         )
@@ -136,7 +149,7 @@ class BlockingConfigRepositoryImplTest {
     }
 
     @Test
-    fun `configuring the reel limit saves it and selects reel limit mode`() = runTest {
+    fun `configuring the reel limit saves it`() = runTest {
         repository.configureReelLimit(reels = 25)
 
         coVerify(exactly = 1) { dao.configureReelLimit(25) }
@@ -184,7 +197,7 @@ class BlockingConfigRepositoryImplTest {
 
         // The accessibility service rebuilds its handler off exactly this projection.
         val settings = repository.observeConfig()
-            .map { it.activeOption to it.settings }
+            .map { it.enabledLimits to it.settings }
             .distinctUntilChanged()
             .toList()
 
@@ -192,14 +205,14 @@ class BlockingConfigRepositoryImplTest {
     }
 
     private fun config(
-        activeOption: BlockOption = BlockOption.IntervalTimer,
+        intervalOn: Boolean = true,
         dailyLimitMillis: Long = 5 * MINUTE_MILLIS,
         allowanceMillis: Long = MINUTE_MILLIS,
         intervalLengthMillis: Long = 30 * MINUTE_MILLIS,
         windowStartMillis: Long = 1_000L,
         usageMillis: Long = 0L,
     ) = UserSettingsEntity(
-        activeBlockOption = activeOption,
+        intervalTimerEnabled = intervalOn,
         dailyLimit = dailyLimitMillis,
         intervalAllowance = allowanceMillis,
         intervalLength = intervalLengthMillis,

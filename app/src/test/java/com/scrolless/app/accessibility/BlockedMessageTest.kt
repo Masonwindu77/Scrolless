@@ -20,6 +20,8 @@ import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,29 +35,48 @@ class BlockedMessageTest {
 
     private val hour = 3_600_000L
     private val minute = 60_000L
+    private val noon = LocalDate.of(2026, 1, 2).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    private fun message(config: BlockingConfig?, startedAtMillis: Long = 0L, nowMillis: Long = 0L) =
-        blockedMessage(RuntimeEnvironment.getApplication(), config, startedAtMillis, nowMillis)
+    private val settings = BlockingSettings(
+        dailyLimitMillis = hour,
+        intervalAllowanceMillis = 5 * minute,
+        intervalLengthMillis = hour,
+        reelLimit = 100,
+    )
 
-    private fun interval(usage: IntervalUsage) = BlockingConfig(
-        activeOption = BlockOption.IntervalTimer,
-        settings = BlockingSettings(intervalAllowanceMillis = 5 * minute, intervalLengthMillis = hour),
-        intervalUsage = usage,
+    private fun config(vararg limits: BlockOption, interval: IntervalUsage = IntervalUsage.NOT_STARTED) =
+        BlockingConfig(enabledLimits = limits.toSet(), settings = settings, intervalUsage = interval)
+
+    private fun message(
+        config: BlockingConfig?,
+        dailyUsageMillis: Long = 0L,
+        reelsToday: Int = 0,
+        reelsCounted: Boolean = true,
+        nowMillis: Long = noon,
+        startedAtMillis: Long = nowMillis,
+    ) = blockedMessage(
+        RuntimeEnvironment.getApplication(),
+        config,
+        dailyUsageMillis,
+        reelsToday,
+        reelsCounted,
+        startedAtMillis,
+        nowMillis,
     )
 
     @Test
     fun `daily limit`() {
-        assertEquals("You've reached today's limit.", message(BlockingConfig(BlockOption.DailyLimit)))
+        assertEquals("You've reached today's limit.", message(config(BlockOption.DailyLimit), dailyUsageMillis = hour))
     }
 
     @Test
     fun `reel limit`() {
-        assertEquals("You've reached today's reel limit.", message(BlockingConfig(BlockOption.ReelLimit)))
+        assertEquals("You've reached today's reel limit.", message(config(BlockOption.ReelLimit), reelsToday = 100))
     }
 
     @Test
     fun `block all`() {
-        assertEquals("Reels are blocked.", message(BlockingConfig(BlockOption.BlockAll)))
+        assertEquals("Reels are blocked.", message(config(BlockOption.BlockAll, BlockOption.DailyLimit), dailyUsageMillis = hour))
     }
 
     @Test
@@ -65,19 +86,43 @@ class BlockedMessageTest {
 
     @Test
     fun `time interval says when it resets, rounded up to a minute`() {
-        val config = interval(IntervalUsage(startMillis = 10 * hour, usageMillis = 5 * minute))
-        val now = 10 * hour + 48 * minute + 30_000
+        val config = config(BlockOption.IntervalTimer, interval = IntervalUsage(startMillis = noon, usageMillis = 5 * minute))
 
-        assertEquals("Time's up for now. Resets in 12m.", message(config, startedAtMillis = now, nowMillis = now))
+        assertEquals("Time's up for now. Resets in 12m.", message(config, nowMillis = noon + 48 * minute + 30_000))
     }
 
     @Test
     fun `time interval that this viewing started and has not saved yet`() {
-        val config = interval(IntervalUsage.NOT_STARTED)
+        val message = message(config(BlockOption.IntervalTimer), startedAtMillis = noon, nowMillis = noon + 5 * minute)
+
+        assertEquals("Time's up for now. Resets in 55m.", message)
+    }
+
+    @Test
+    fun `with several reached it names the daily limit over the interval`() {
+        val config = config(
+            BlockOption.DailyLimit,
+            BlockOption.IntervalTimer,
+            interval = IntervalUsage(startMillis = noon, usageMillis = 5 * minute),
+        )
+
+        assertEquals("You've reached today's limit.", message(config, dailyUsageMillis = hour))
+    }
+
+    @Test
+    fun `with several on it names the one that was reached`() {
+        val config = config(BlockOption.DailyLimit, BlockOption.ReelLimit)
+
+        assertEquals("You've reached today's reel limit.", message(config, reelsToday = 100))
+    }
+
+    @Test
+    fun `the reel limit is not named where reels are not counted`() {
+        val config = config(BlockOption.DailyLimit, BlockOption.ReelLimit)
 
         assertEquals(
-            "Time's up for now. Resets in 55m.",
-            message(config, startedAtMillis = 10 * hour, nowMillis = 10 * hour + 5 * minute),
+            "You've reached today's limit.",
+            message(config, dailyUsageMillis = hour, reelsToday = 100, reelsCounted = false),
         )
     }
 }

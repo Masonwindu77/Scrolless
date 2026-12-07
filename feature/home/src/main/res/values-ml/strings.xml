@@ -52,12 +52,7 @@
     <string name="help_step3_description">ഇപ്പോഴും പ്രശ്നങ്ങളുണ്ടോ\? ഞങ്ങൾ സഹായിക്കാൻ ഇവിടെയുണ്ട്! ഞങ്ങളുടെ GitHub റിപ്പോയിൽ ബന്ധപ്പെടാൻ താഴെയുള്ള ബട്ടൺ ഉപയോഗിക്കുക.</string>
     <string name="help_step3_title">പിന്തുണയുമായി ബന്ധപ്പെടുക</string>
     <string name="icons8_attribution">Icons8 (icons8.com) നൽകുന്ന ഐക്കണുകൾ</string>
-    <string name="interval_timer_card_allowance_chip">കാണുന്ന സമയം</string>
-    <string name="interval_timer_card_break_chip">തടയൽ ദൈർഘ്യം</string>
     <string name="interval_timer_card_edit">ഷെഡ്യൂൾ എഡിറ്റ് ചെയ്യുക</string>
-    <string name="interval_timer_card_set_schedule">ഷെഡ്യൂൾ സജ്ജീകരിക്കുക</string>
-    <string name="interval_timer_card_summary">ഓരോ %2$s-ലും %1$s വരെ കാണുക</string>
-    <string name="interval_timer_card_summary_empty">തടയൽ കാലയളവുകളും കാണൽ സമയവും മാറിമാറി വരാൻ നിങ്ങളുടെ ആദ്യ ഷെഡ്യൂൾ സജ്ജീകരിക്കുക.</string>
     <string name="interval_timer_dialog_allowance_description">തടയൽ കാലയളവുകൾക്കിടയിൽ നിങ്ങൾക്ക് എത്രനേരം ചെറു വീഡിയോകൾ കാണാം.</string>
     <string name="interval_timer_dialog_allowance_label">അനുവദനീയമായ കാണൽ സമയം</string>
     <string name="interval_timer_dialog_break_description">ഇത്രയും നേരം Scrolless പിന്തുണയ്ക്കുന്ന ആപ്പുകൾ തടഞ്ഞുവയ്ക്കും, തുടർന്ന് വീണ്ടും കാണാൻ അനുവദിക്കും.</string>

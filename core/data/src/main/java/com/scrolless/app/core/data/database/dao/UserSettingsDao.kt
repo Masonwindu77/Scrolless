@@ -19,7 +19,6 @@ package com.scrolless.app.core.data.database.dao
 import androidx.room.Dao
 import androidx.room.Query
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
-import com.scrolless.app.core.model.BlockOption
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -34,23 +33,28 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
     @Query("SELECT * FROM user_settings WHERE id = 1")
     abstract suspend fun getUserSettings(): UserSettingsEntity
 
-    @Query("UPDATE user_settings SET active_block_option = :blockOption WHERE id = 1")
-    abstract suspend fun setActiveBlockOption(blockOption: BlockOption)
+    @Query("UPDATE user_settings SET block_all_enabled = :enabled WHERE id = 1")
+    abstract suspend fun setBlockAllEnabled(enabled: Boolean)
 
-    @Query("UPDATE user_settings SET active_block_option = :blockOption, daily_limit = :limitMillis WHERE id = 1")
-    protected abstract suspend fun configureDailyLimit(blockOption: BlockOption, limitMillis: Long)
+    @Query("UPDATE user_settings SET daily_limit_enabled = :enabled WHERE id = 1")
+    abstract suspend fun setDailyLimitEnabled(enabled: Boolean)
 
-    suspend fun configureDailyLimit(limitMillis: Long) = configureDailyLimit(BlockOption.DailyLimit, limitMillis)
+    @Query("UPDATE user_settings SET interval_timer_enabled = :enabled WHERE id = 1")
+    abstract suspend fun setIntervalTimerEnabled(enabled: Boolean)
 
-    @Query("UPDATE user_settings SET active_block_option = :blockOption, reel_limit = :reels WHERE id = 1")
-    protected abstract suspend fun configureReelLimit(blockOption: BlockOption, reels: Int)
+    @Query("UPDATE user_settings SET reel_limit_enabled = :enabled WHERE id = 1")
+    abstract suspend fun setReelLimitEnabled(enabled: Boolean)
 
-    suspend fun configureReelLimit(reels: Int) = configureReelLimit(BlockOption.ReelLimit, reels)
+    @Query("UPDATE user_settings SET daily_limit_enabled = 1, daily_limit = :limitMillis WHERE id = 1")
+    abstract suspend fun configureDailyLimit(limitMillis: Long)
+
+    @Query("UPDATE user_settings SET reel_limit_enabled = 1, reel_limit = :reels WHERE id = 1")
+    abstract suspend fun configureReelLimit(reels: Int)
 
     @Query(
         """
         UPDATE user_settings
-        SET active_block_option = :blockOption,
+        SET interval_timer_enabled = 1,
             interval_allowance = :allowanceMillis,
             interval_length = :intervalLengthMillis,
             interval_window_start_at = :windowStart,
@@ -58,16 +62,7 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
         WHERE id = 1
         """,
     )
-    protected abstract suspend fun configureIntervalTimer(
-        blockOption: BlockOption,
-        allowanceMillis: Long,
-        intervalLengthMillis: Long,
-        windowStart: Long,
-        usage: Long,
-    )
-
-    suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long, windowStart: Long, usage: Long) =
-        configureIntervalTimer(BlockOption.IntervalTimer, allowanceMillis, intervalLengthMillis, windowStart, usage)
+    abstract suspend fun configureIntervalTimer(allowanceMillis: Long, intervalLengthMillis: Long, windowStart: Long, usage: Long)
 
     @Query("UPDATE user_settings SET interval_window_start_at = :windowStart, interval_usage = :usage WHERE id = 1")
     abstract suspend fun updateIntervalState(windowStart: Long, usage: Long)

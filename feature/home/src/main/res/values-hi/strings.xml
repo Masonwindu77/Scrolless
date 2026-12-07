@@ -52,12 +52,7 @@
     <string name="help_step3_description">अभी भी समस्याएँ आ रही हैं\? हम मदद के लिए यहाँ हैं! हमारे GitHub रेपो पर पहुँचने के लिए नीचे दिए गए बटन का उपयोग करें।</string>
     <string name="help_step3_title">सहायता से संपर्क करें</string>
     <string name="icons8_attribution">Icons8 (icons8.com) द्वारा प्रदान किए गए आइकन</string>
-    <string name="interval_timer_card_allowance_chip">देखने का समय</string>
-    <string name="interval_timer_card_break_chip">ब्लॉक अवधि</string>
     <string name="interval_timer_card_edit">शेड्यूल संपादित करें</string>
-    <string name="interval_timer_card_set_schedule">शेड्यूल सेट करें</string>
-    <string name="interval_timer_card_summary">हर %2$s में %1$s तक देखें</string>
-    <string name="interval_timer_card_summary_empty">ब्लॉक अवधि और देखने के समय को बारी-बारी से चलाने के लिए अपना पहला शेड्यूल सेट करें।</string>
     <string name="interval_timer_dialog_allowance_description">ब्लॉक अवधियों के बीच आप कितनी देर तक छोटे वीडियो देख सकते हैं।</string>
     <string name="interval_timer_dialog_allowance_label">अनुमत देखने का समय</string>
     <string name="interval_timer_dialog_break_description">Scrolless इतनी देर तक समर्थित ऐप्स को ब्लॉक रखता है, फिर आप दोबारा देख सकते हैं।</string>

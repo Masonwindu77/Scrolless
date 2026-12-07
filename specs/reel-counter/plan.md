@@ -14,8 +14,9 @@ This is the entry point for anyone, person or agent, working on the reel counter
 | Phase 2: kick out at the next swipe | Built; kick-out and prompts checked on the owner's phone, the last review fixes not yet. Grace period for TikTok, YouTube Shorts and Spotlight built and tried on the owner's phone, as is the "Still watching the same reel?" question. The fix for Snapchat staying on Spotlight ([issue #48](https://github.com/Masonwindu77/Scrolless/issues/48)) is checked on the owner's phone; the same fix for the YouTube mini player is not yet confirmed |
 | Phase 3: the interrupter | Round 1 done, checked on the owner's phone. Round 2 (your own list) and the growing "Go to sleep" slice from [issue #14](https://github.com/Masonwindu77/Scrolless/issues/14) built, not yet checked on a phone. Round 3 not started |
 | Feed videos | Instagram Home built from the original project's unmerged `feat/instagram-home-reel-covers` ([issue #6](https://github.com/Masonwindu77/Scrolless/issues/6)) and tried on the owner's phone: covers work well enough, not perfectly, and the full checklist is not confirmed. Facebook ([issue #60](https://github.com/Masonwindu77/Scrolless/issues/60)) not started: its feed has not been probed |
+| Several limits at once ([issue #34](https://github.com/Masonwindu77/Scrolless/issues/34)) | Built, not yet checked on a phone; in [PR #64](https://github.com/Masonwindu77/Scrolless/pull/64) |
 
-Everything marked done or built above is merged into `main`. Start new work from `main`.
+Everything marked done or built above, except several limits at once, is merged into `main`. Start new work from `main`.
 
 Tasks outside the phases are tracked as [issues on the fork](https://github.com/Masonwindu77/Scrolless/issues). If your task is an issue, the issue wins where it differs from this file.
 
@@ -162,13 +163,13 @@ Boolean `finishCurrentReel` (default true) on `UserSettingsEntity` (database ver
 `BlockCardOverlayManager.kt` draws both. The new strings are English only.
 - "Time's up." with **Leave now** and **After this reel**, shown on arming.
 - "Still watching the same reel?" with **Yes** and **No, I've swiped**, shown while waiting for a swipe that hasn't been seen (see the decisions above).
-- After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; counted apps that send the user back show the wheel instead, see Phase 3): daily limit, time until the interval resets, or "Reels are blocked." Apps that use a cover (TikTok) keep the cover instead.
+- After Back (not after **Leave now**), the reason with **OK** (`BlockedMessage.kt`; counted apps that send the user back show the wheel instead, see Phase 3): daily limit, reel limit, time until the interval resets, or "Reels are blocked." With several limits reached, it names the one that blocks longest. Apps that use a cover (TikTok) keep the cover instead.
 
 ### 2d. Reel-count limit ([issue #16](https://github.com/Masonwindu77/Scrolless/issues/16))
 - `BlockOption.ReelLimit` and `ReelLimitBlockHandler` in `core/domain/.../blocking/handler/`, with N saved in `user_settings.reel_limit` (database version 17).
 - "Block after N reels a day." Hitting N arms the kick-out, like running out of time. The check runs every second, and the swipe that kicks the user out isn't counted, so the user sees exactly N reels. With "Let me finish the current reel" off, the Nth reel is cut right as it starts.
 - One total across every counted app, read from `reel_counts` for today's date. A newly counted app joins it (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
-- Apps that aren't counted (other TikTok and YouTube packages, Lite apps) are never blocked in this mode, before or after N. `isBlockingSuppressed` in the service skips them. They stay unlimited (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
+- Apps that aren't counted (other TikTok and YouTube packages, Lite apps) ignore the reel limit, before or after N. Other limits still apply there (owner approved, [issue #33](https://github.com/Masonwindu77/Scrolless/issues/33)).
 - Stories shown through the Stories setting follow the total in counted apps, Snapchat included, though they never add to it.
 - The home screen has a fourth "Reel Limit" button. Its config tab opens a dialog for N (1 to 9999).
 
@@ -262,6 +263,28 @@ Check on a phone, on Instagram, Facebook, YouTube Shorts and Spotlight: the whee
 - `InstagramFeedScreenDetector` is registered as `feedDetector`, not `coverDetector`, so blocking in the full-screen reels viewer is unchanged.
 
 Check on a phone: with time left nothing is covered; once time is out each feed video is covered and stays covered while scrolling; photos, Stories, Search, Inbox and Profile are untouched; a pause or more time uncovers; opening a covered video is blocked as a reel; leaving Instagram leaves no cover behind; the timeline and reel count gain nothing from the feed.
+
+---
+
+## Several limits at once ([issue #34](https://github.com/Masonwindu77/Scrolless/issues/34))
+
+### Decisions (owner approved)
+
+- Each limit has its own switch, and content is blocked as soon as any one is reached.
+- Block All is its own switch and overrides the others, which keep their state.
+- The ring shows the reached limit that blocks longest, else the one with the highest share used. The others are short lines under it.
+- The block message names the limit that blocks longest. Daily and reel limits both end at midnight; the daily one is named.
+- The timer overlay shows the time limit with less left when viewing starts, and doesn't switch during that viewing.
+- Every limit that is on has the same small edit tab under its button. The Interval card is gone.
+- Cover text on TikTok and the Instagram feed stays general.
+
+### How it is built
+
+- `CombinedBlockHandler` wraps the handlers of the limits that are on. With Block All on, only its handler decides, so its guard against repeated Back presses keeps working. Every handler hears about each finished session.
+- `reachedLimits` in `core/domain` is the one answer to which limits block now, used by the block message and the home screen.
+- Database version 18: one switch column per limit replaces `active_block_option`.
+
+Check on a phone: upgrading over existing data keeps the history, the settings and the selected limit as its switch; each limit alone behaves as before; with all three on, each can be reached first, the interval reopens after its window and a reached daily or reel limit stays; finishing the current video works whichever limit was reached; an uncounted app follows the time limits but not the reel limit; the TikTok cover and Instagram feed covers still appear and clear; the ring, lines and edit tabs fit the screen.
 
 ---
 

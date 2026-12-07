@@ -52,12 +52,7 @@
     <string name="help_step3_description">Hâlâ sorun mu yaşıyorsun\? Yardım etmek için buradayız! GitHub depomuzdan bize ulaşmak için aşağıdaki düğmeyi kullan.</string>
     <string name="help_step3_title">Destekle iletişime geç</string>
     <string name="icons8_attribution">Simgeler Icons8 tarafından sağlanmıştır (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">İzleme süresi</string>
-    <string name="interval_timer_card_break_chip">Engelleme süresi</string>
     <string name="interval_timer_card_edit">Programı düzenle</string>
-    <string name="interval_timer_card_set_schedule">Program ayarla</string>
-    <string name="interval_timer_card_summary">Her %2$s içinde en fazla %1$s izle</string>
-    <string name="interval_timer_card_summary_empty">Engelleme süreleriyle izleme süresini dönüşümlü uygulamak için ilk programını ayarla.</string>
     <string name="interval_timer_dialog_allowance_description">Engelleme süreleri arasında kısa video izleyebileceğin süre.</string>
     <string name="interval_timer_dialog_allowance_label">İzin verilen izleme süresi</string>
     <string name="interval_timer_dialog_break_description">Scrolless, desteklenen uygulamaları bu süre boyunca engeller, ardından yeniden izlemene izin verir.</string>

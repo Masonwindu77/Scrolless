@@ -52,12 +52,7 @@
     <string name="help_step3_description">Vis dar kyla problemų\? Mielai padėsime! Naudokite toliau esantį mygtuką, kad susisiektumėte su mumis mūsų GitHub saugykloje.</string>
     <string name="help_step3_title">Susisiekti su palaikymo komanda</string>
     <string name="icons8_attribution">Piktogramas pateikė Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Žiūrėjimo laikas</string>
-    <string name="interval_timer_card_break_chip">Pertraukos trukmė</string>
     <string name="interval_timer_card_edit">Redaguoti tvarkaraštį</string>
-    <string name="interval_timer_card_set_schedule">Nustatyti tvarkaraštį</string>
-    <string name="interval_timer_card_summary">Žiūrėkite iki %1$s kas %2$s</string>
-    <string name="interval_timer_card_summary_empty">Nustatykite pirmąjį tvarkaraštį, kad pertraukos kaitaliotųsi su žiūrėjimo laiku.</string>
     <string name="interval_timer_dialog_allowance_description">Kiek laiko galite žiūrėti trumpus vaizdo įrašus tarp pertraukų.</string>
     <string name="interval_timer_dialog_allowance_label">Leidžiamas žiūrėjimo laikas</string>
     <string name="interval_timer_dialog_break_description">Scrolless tiek laiko blokuoja palaikomas programėles, o paskui vėl galite žiūrėti.</string>

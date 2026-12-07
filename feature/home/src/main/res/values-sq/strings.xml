@@ -52,12 +52,7 @@
     <string name="help_step3_description">Ende ke probleme? Jemi këtu për të ndihmuar! Përdor butonin më poshtë për të na kontaktuar në depon tonë në GitHub.</string>
     <string name="help_step3_title">Kontakto mbështetjen</string>
     <string name="icons8_attribution">Ikonat ofrohen nga Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Koha e shikimit</string>
-    <string name="interval_timer_card_break_chip">Gjatësia e pushimit</string>
     <string name="interval_timer_card_edit">Ndrysho orarin</string>
-    <string name="interval_timer_card_set_schedule">Cakto orarin</string>
-    <string name="interval_timer_card_summary">Shiko deri në %1$s çdo %2$s</string>
-    <string name="interval_timer_card_summary_empty">Cakto orarin e parë për të alternuar pushimet me kohën e shikimit.</string>
     <string name="interval_timer_dialog_allowance_description">Sa gjatë mund të shikosh video të shkurtra mes pushimeve.</string>
     <string name="interval_timer_dialog_allowance_label">Koha e lejuar e shikimit</string>
     <string name="interval_timer_dialog_break_description">Scrolless i mban të bllokuara aplikacionet e mbështetura për kaq kohë, pastaj mund të shikosh sërish.</string>

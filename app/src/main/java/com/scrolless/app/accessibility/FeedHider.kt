@@ -40,7 +40,7 @@ internal interface FeedCoverScreen {
 internal class FeedHider(
     private val scope: CoroutineScope,
     private val screen: FeedCoverScreen,
-    private val checkTimeUp: suspend () -> Boolean,
+    private val checkTimeUp: suspend (ResolvedBlockableApp) -> Boolean,
     private val scanFor: (ResolvedBlockableApp, ContentCover?) -> (() -> ContentCover?),
     private val onTimeUpChanged: () -> Unit = {},
     worker: CoroutineDispatcher = Dispatchers.Default,
@@ -62,7 +62,7 @@ internal class FeedHider(
         if (next == null) return
         checking = scope.launch {
             while (true) {
-                val timeUp = checkTimeUp()
+                val timeUp = checkTimeUp(next)
                 ensureActive()
                 update(timeUp)
                 delay(CHECK_MILLIS)

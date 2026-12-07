@@ -52,12 +52,7 @@
     <string name="help_step3_description">Stále máte problémy\? Sme tu, aby sme vám pomohli! Použite tlačidlo nižšie a kontaktujte nás v našom repozitári na GitHube.</string>
     <string name="help_step3_title">Kontaktujte podporu</string>
     <string name="icons8_attribution">Ikony poskytuje Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Čas sledovania</string>
-    <string name="interval_timer_card_break_chip">Trvanie blokovania</string>
     <string name="interval_timer_card_edit">Upraviť rozvrh</string>
-    <string name="interval_timer_card_set_schedule">Nastaviť rozvrh</string>
-    <string name="interval_timer_card_summary">Sledujte až %1$s každých %2$s</string>
-    <string name="interval_timer_card_summary_empty">Nastavte si prvý rozvrh a striedajte blokovanie s časom sledovania.</string>
     <string name="interval_timer_dialog_allowance_description">Ako dlho môžete medzi blokovaniami sledovať krátke videá.</string>
     <string name="interval_timer_dialog_allowance_label">Povolený čas sledovania</string>
     <string name="interval_timer_dialog_break_description">Scrolless nechá podporované aplikácie po túto dobu zablokované a potom vám opäť umožní sledovať.</string>

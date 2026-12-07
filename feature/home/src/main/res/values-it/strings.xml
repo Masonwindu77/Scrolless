@@ -52,12 +52,7 @@
     <string name="help_step3_description">Hai ancora problemi\? Siamo qui per aiutarti! Usa il pulsante qui sotto per contattarci sul nostro repository GitHub.</string>
     <string name="help_step3_title">Contatta il supporto</string>
     <string name="icons8_attribution">Icone fornite da Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">Tempo di visione</string>
-    <string name="interval_timer_card_break_chip">Durata del blocco</string>
     <string name="interval_timer_card_edit">Modifica programma</string>
-    <string name="interval_timer_card_set_schedule">Imposta programma</string>
-    <string name="interval_timer_card_summary">Guarda fino a %1$s ogni %2$s</string>
-    <string name="interval_timer_card_summary_empty">Imposta il tuo primo programma per alternare periodi di blocco e tempo di visione.</string>
     <string name="interval_timer_dialog_allowance_description">Quanto tempo puoi guardare video brevi tra un periodo di blocco e l\'altro.</string>
     <string name="interval_timer_dialog_allowance_label">Tempo di visione consentito</string>
     <string name="interval_timer_dialog_break_description">Scrolless mantiene bloccate le app supportate per questo periodo, poi ti permette di guardare di nuovo.</string>

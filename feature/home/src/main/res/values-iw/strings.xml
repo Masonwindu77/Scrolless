@@ -52,12 +52,7 @@
     <string name="help_step3_description">עדיין יש בעיות\? אנחנו כאן כדי לעזור! השתמשו בכפתור שלמטה כדי לפנות אלינו במאגר שלנו ב-GitHub.</string>
     <string name="help_step3_title">פנייה לתמיכה</string>
     <string name="icons8_attribution">הסמלים באדיבות Icons8 (icons8.com)</string>
-    <string name="interval_timer_card_allowance_chip">זמן צפייה</string>
-    <string name="interval_timer_card_break_chip">משך ההפסקה</string>
     <string name="interval_timer_card_edit">עריכת התזמון</string>
-    <string name="interval_timer_card_set_schedule">הגדרת תזמון</string>
-    <string name="interval_timer_card_summary">צפייה של עד %1$s בכל %2$s</string>
-    <string name="interval_timer_card_summary_empty">הגדירו את התזמון הראשון כדי לשלב בין הפסקות לזמן צפייה.</string>
     <string name="interval_timer_dialog_allowance_description">כמה זמן אפשר לצפות בסרטונים קצרים בין ההפסקות.</string>
     <string name="interval_timer_dialog_allowance_label">זמן צפייה מותר</string>
     <string name="interval_timer_dialog_break_description">‏Scrolless משאיר את האפליקציות הנתמכות חסומות למשך הזמן הזה, ואז מאפשר לצפות שוב.</string>
