@@ -16,17 +16,15 @@
  */
 package com.scrolless.app.feature.home.components
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -35,7 +33,6 @@ import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.designsystem.theme.ScrollessTheme
 import com.scrolless.app.feature.home.HomeUiState
 import com.scrolless.app.feature.home.R
-import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,25 +53,25 @@ class TodayBlockingControlsNarrowScreenTest {
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun `labels and edit tabs fit a 360dp screen`() = assertFits("360")
+    fun `labels and edit tabs fit a 360dp screen`() = assertFits()
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
-    fun `labels and edit tabs fit a 360dp screen with large text`() = assertFits("360-large-text")
+    fun `labels and edit tabs fit a 360dp screen with large text`() = assertFits()
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun `labels and edit tabs fit a 320dp screen`() = assertFits("320")
+    fun `labels and edit tabs fit a 320dp screen`() = assertFits()
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f)
-    fun `labels and edit tabs fit a 320dp screen with large text`() = assertFits("320-large-text")
+    fun `labels and edit tabs fit a 320dp screen with large text`() = assertFits()
 
     @Test
     @Config(qualifiers = "w411dp-h640dp-xhdpi")
-    fun `labels and edit tabs fit a 411dp screen`() = assertFits("411")
+    fun `labels and edit tabs fit a 411dp screen`() = assertFits()
 
-    private fun assertFits(name: String) {
+    private fun assertFits() {
         compose.setContent {
             ScrollessTheme(darkTheme = true) {
                 Surface {
@@ -97,11 +94,6 @@ class TodayBlockingControlsNarrowScreenTest {
             }
         }
         compose.waitForIdle()
-        System.getenv("SCREENSHOT_DIR")?.let { directory ->
-            File(directory, "home-buttons-$name.png").outputStream().use {
-                compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
 
         val context = RuntimeEnvironment.getApplication()
         val labels = listOf(R.string.block_all, R.string.daily_limit, R.string.time_interval, R.string.reel_limit)
@@ -111,6 +103,7 @@ class TodayBlockingControlsNarrowScreenTest {
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
             assertFalse("$label is cut off", (0 until layout.lineCount).any(layout::isLineEllipsized) || layout.hasVisualOverflow)
+            assertTrue("$label is not drawn", isDrawn(label))
         }
 
         val tabs = listOf(
@@ -121,5 +114,11 @@ class TodayBlockingControlsNarrowScreenTest {
         val minimumWidth = 38 * context.resources.displayMetrics.density
         tabs.forEach { assertTrue("Edit tab is ${it.width}px wide", it.width >= minimumWidth) }
         tabs.zipWithNext().forEach { (left, right) -> assertTrue("Edit tabs overlap", left.right <= right.left) }
+    }
+
+    private fun isDrawn(label: String): Boolean {
+        val pixels = compose.onNodeWithText(label, useUnmergedTree = true).captureToImage().toPixelMap()
+        val background = pixels[0, 0]
+        return (0 until pixels.width).any { x -> (0 until pixels.height).any { y -> pixels[x, y] != background } }
     }
 }
