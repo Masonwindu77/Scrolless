@@ -105,10 +105,13 @@ import kotlin.math.roundToInt
 import timber.log.Timber
 
 private val FEATURE_BUTTON_SELECTED_CORNER = 24.dp
+private val FEATURE_BUTTON_PADDING = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
 private val CONFIG_TAB_HEIGHT = 40.dp
 private val CONFIG_TAB_FLARE_RADIUS = 8.dp
 private val CONFIG_TAB_CORNER_RADIUS = 16.dp
-private val CONFIG_TAB_OVERLAP = 2.dp
+private val CONFIG_TAB_OVERLAP = 5.dp
+private val CONFIG_TAB_ICON_SIZE = 22.dp
+private val CONFIG_TAB_MIN_WIDTH = CONFIG_TAB_ICON_SIZE + CONFIG_TAB_FLARE_RADIUS * 2
 
 @Composable
 fun TodayBlockingControls(
@@ -277,7 +280,7 @@ fun ConfigButton(
         Icon(
             painter = painterResource(id = R.drawable.ic_tune),
             contentDescription = contentDescription,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(CONFIG_TAB_ICON_SIZE),
         )
     }
 }
@@ -552,6 +555,7 @@ fun FeatureButton(
             checkedShape = MaterialTheme.shapes.extraLarge,
         ),
         interactionSource = interactionSource,
+        contentPadding = FEATURE_BUTTON_PADDING,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -596,7 +600,7 @@ private fun HangingConfigTab(
             buttonBounds = buttonBounds,
             widthFor = { buttonWidth ->
                 (buttonWidth - FEATURE_BUTTON_SELECTED_CORNER.toPx() * 2).roundToInt()
-                    .coerceAtLeast((CONFIG_TAB_FLARE_RADIUS * 4).roundToPx())
+                    .coerceAtLeast(CONFIG_TAB_MIN_WIDTH.roundToPx())
             },
         ) { hangingModifier ->
             ConfigButton(onClick = onClick, contentDescription = contentDescription, modifier = hangingModifier)
