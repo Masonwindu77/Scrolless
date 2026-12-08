@@ -22,6 +22,7 @@ import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.reachedLimits
 import com.scrolless.app.designsystem.util.formatMinutes
+import com.scrolless.app.feature.settings.R as SettingsR
 
 /**
  * What to tell the user after blocking them, naming the limit that keeps them blocked longest. [config]
@@ -33,11 +34,12 @@ internal fun blockedMessage(
     dailyUsageMillis: Long,
     reelsToday: Int,
     reelsCounted: Boolean,
+    isStories: Boolean,
     viewingStartedAtMillis: Long,
     nowMillis: Long,
 ): String {
     val reached = config?.reachedLimits(dailyUsageMillis, reelsToday, reelsCounted, viewingStartedAtMillis, nowMillis)
-    return when (reached?.firstOrNull()) {
+    val reason = when (reached?.firstOrNull()) {
         BlockOption.DailyLimit -> context.getString(R.string.blocked_message_daily_limit)
 
         BlockOption.ReelLimit -> context.getString(R.string.blocked_message_reel_limit)
@@ -53,4 +55,7 @@ internal fun blockedMessage(
 
         BlockOption.BlockAll, null -> context.getString(R.string.blocked_message_default)
     }
+    if (!isStories) return reason
+    val settingName = context.getString(SettingsR.string.settings_include_stories_title)
+    return "$reason ${context.getString(R.string.blocked_message_stories_hint, settingName)}"
 }

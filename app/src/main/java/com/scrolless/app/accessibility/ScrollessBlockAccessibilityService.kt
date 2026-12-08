@@ -927,6 +927,7 @@ class ScrollessBlockAccessibilityService : AccessibilityService() {
             dailyUsageMillis = sessionTracker.getDailyUsage(),
             reelsToday = reelCountStore.observeDay(LocalDate.now()).first().values.sum(),
             reelsCounted = reelDetector.countsReels(session.app),
+            isStories = session.content.isStories,
             viewingStartedAtMillis = session.startedAtMillis,
             nowMillis = System.currentTimeMillis(),
         )
