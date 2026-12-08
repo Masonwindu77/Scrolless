@@ -131,7 +131,7 @@ class BlockedMessageTest {
     @Test
     fun `a blocked story says how to keep viewing Stories`() {
         assertEquals(
-            "You've reached today's limit. To keep viewing Stories, turn off Include Stories in Settings.",
+            "You've reached today's limit. To keep viewing Stories, turn off Include Stories in Scrolless settings.",
             message(config(BlockOption.DailyLimit), dailyUsageMillis = hour, isStories = true),
         )
     }

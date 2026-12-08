@@ -32,7 +32,7 @@
     <string name="blocked_message_reel_limit" tools:ignore="MissingTranslation">You\'ve reached today\'s reel limit.</string>
     <string name="blocked_message_interval" tools:ignore="MissingTranslation">Time\'s up for now. Resets in %1$s.</string>
     <string name="blocked_message_default" tools:ignore="MissingTranslation">Reels are blocked.</string>
-    <string name="blocked_message_stories_hint" tools:ignore="MissingTranslation">To keep viewing Stories, turn off %1$s in Settings.</string>
+    <string name="blocked_message_stories_hint" tools:ignore="MissingTranslation">To keep viewing Stories, turn off %1$s in Scrolless settings.</string>
     <string name="blocked_message_ok" tools:ignore="MissingTranslation">OK</string>
     <string name="interrupter_walk" tools:ignore="MissingTranslation">Go for a short walk</string>
     <string name="interrupter_move" tools:ignore="MissingTranslation">Get up and move for a minute</string>
