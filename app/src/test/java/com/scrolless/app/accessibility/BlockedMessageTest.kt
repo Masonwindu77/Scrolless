@@ -54,12 +54,14 @@ class BlockedMessageTest {
         reelsCounted: Boolean = true,
         nowMillis: Long = noon,
         startedAtMillis: Long = nowMillis,
+        isStories: Boolean = false,
     ) = blockedMessage(
         RuntimeEnvironment.getApplication(),
         config,
         dailyUsageMillis,
         reelsToday,
         reelsCounted,
+        isStories,
         startedAtMillis,
         nowMillis,
     )
@@ -123,6 +125,14 @@ class BlockedMessageTest {
         assertEquals(
             "You've reached today's limit.",
             message(config, dailyUsageMillis = hour, reelsToday = 100, reelsCounted = false),
+        )
+    }
+
+    @Test
+    fun `a blocked story says how to keep viewing Stories`() {
+        assertEquals(
+            "You've reached today's limit. To keep viewing Stories, turn off Include Stories in Scrolless settings.",
+            message(config(BlockOption.DailyLimit), dailyUsageMillis = hour, isStories = true),
         )
     }
 }
