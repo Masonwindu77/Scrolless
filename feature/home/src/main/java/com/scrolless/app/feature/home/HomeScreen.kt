@@ -93,6 +93,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +111,7 @@ import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockableApp
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.designsystem.theme.LocalSharedTransitionScope
 import com.scrolless.app.designsystem.theme.SETTINGS_TRANSITION_KEY
@@ -687,15 +689,7 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ReelCountCard(
-                    count = analytics.dayReelCount,
-                    limit = if (analytics.selectedDate == analytics.today && BlockOption.ReelLimit in uiState.enabledLimits) {
-                        uiState.settings.reelLimit
-                    } else {
-                        0
-                    },
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                ReelCountSummary(uiState = uiState, analytics = analytics)
 
                 AnimatedVisibility(
                     visible = analytics.selectedDate == analytics.today,
@@ -726,6 +720,7 @@ private fun HomeContent(
                     analytics = analytics,
                     sessionChunksExpanded = sessionChunksExpanded,
                     onToggleSessionChunks = { sessionChunksExpanded = !sessionChunksExpanded },
+                    reelCountStyle = uiState.reelCountStyle,
                 )
 
                 if (analytics.selectedDate == analytics.today) {
@@ -734,6 +729,7 @@ private fun HomeContent(
                         weekdayAverages = analytics.weekdayAverages,
                         weekdayReelAverages = analytics.weekdayReelAverages,
                         selectedPeriod = uiState.averagePeriod,
+                        reelCountStyle = uiState.reelCountStyle,
                         onPeriodSelected = { onAveragePeriodSelected(it) },
                     )
                 }
@@ -757,6 +753,31 @@ private fun HomeContent(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
+}
+
+@Composable
+private fun ReelCountSummary(uiState: HomeUiState, analytics: UsageAnalyticsUiState) {
+    val isReelLimitShown = analytics.selectedDate == analytics.today && BlockOption.ReelLimit in uiState.enabledLimits
+    when (uiState.reelCountStyle) {
+        ReelCountStyle.Banner -> {
+            ReelCountCard(
+                count = analytics.dayReelCount,
+                limit = if (isReelLimitShown) uiState.settings.reelLimit else 0,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        ReelCountStyle.SmallText -> if (!isReelLimitShown && analytics.dayReelCount > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.usage_analytics_reel_count, analytics.dayReelCount, analytics.dayReelCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        ReelCountStyle.Off -> Unit
     }
 }
 

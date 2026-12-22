@@ -25,6 +25,7 @@ import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
+import com.scrolless.app.core.model.ReelCountStyle
 
 /**
  * The single row that holds every user setting.
@@ -63,6 +64,7 @@ data class UserSettingsEntity(
     @ColumnInfo(name = "has_seen_background_setup", defaultValue = "0") val hasSeenBackgroundSetup: Boolean = false,
     @ColumnInfo(name = "finish_current_reel", defaultValue = "1") val finishCurrentReel: Boolean = true,
     @ColumnInfo(name = "reel_limit", defaultValue = "0") val reelLimit: Int = 0,
+    @ColumnInfo(name = "reel_count_style", defaultValue = "SmallText") val reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
 )
 
 fun UserSettingsEntity.toBlockingConfig(): BlockingConfig = BlockingConfig(

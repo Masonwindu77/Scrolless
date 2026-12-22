@@ -18,6 +18,7 @@ package com.scrolless.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.repository.UserSettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val userSettingsStore: UserSettingsStore) : ViewModel() {
 
-    val uiState: StateFlow<SettingsUiState> = combine(
+    private val viewingSettings = combine(
         userSettingsStore.getPauseDuration(),
         userSettingsStore.getAllowVideosSentByDm(),
         userSettingsStore.getTimerOverlayEnabled(),
@@ -45,6 +46,9 @@ class SettingsViewModel @Inject constructor(private val userSettingsStore: UserS
             finishCurrentReel = finishCurrentReel,
         )
     }
+
+    val uiState: StateFlow<SettingsUiState> = viewingSettings
+        .combine(userSettingsStore.getReelCountStyle()) { settings, reelCountStyle -> settings.copy(reelCountStyle = reelCountStyle) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -75,6 +79,12 @@ class SettingsViewModel @Inject constructor(private val userSettingsStore: UserS
         }
     }
 
+    fun onReelCountStyleChange(style: ReelCountStyle) {
+        viewModelScope.launch {
+            userSettingsStore.setReelCountStyle(style)
+        }
+    }
+
     fun onFinishCurrentReelChange(enabled: Boolean) {
         viewModelScope.launch {
             userSettingsStore.setFinishCurrentReel(enabled)
@@ -88,4 +98,5 @@ data class SettingsUiState(
     val allowVideosSentByDm: Boolean = false,
     val timerOverlayEnabled: Boolean = true,
     val finishCurrentReel: Boolean = true,
+    val reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
 )

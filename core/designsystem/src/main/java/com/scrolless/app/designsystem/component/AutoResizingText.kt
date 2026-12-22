@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +62,33 @@ private const val DEFAULT_STEP_SP = 1f
 @Composable
 fun AutoResizingText(
     text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = TextStyle.Default,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    textAlign: TextAlign? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    minFontSize: TextUnit = 10.sp,
+    maxFontSize: TextUnit = if (style.fontSize.isSpecified) style.fontSize else 16.sp,
+    step: TextUnit = 1.sp,
+) = AutoResizingText(
+    text = AnnotatedString(text),
+    modifier = modifier,
+    style = style,
+    color = color,
+    fontWeight = fontWeight,
+    textAlign = textAlign,
+    maxLines = maxLines,
+    overflow = overflow,
+    minFontSize = minFontSize,
+    maxFontSize = maxFontSize,
+    step = step,
+)
+
+@Composable
+fun AutoResizingText(
+    text: AnnotatedString,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle.Default,
     color: Color = Color.Unspecified,

@@ -62,6 +62,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.model.usage.WeekdayUsageAverage
 import com.scrolless.app.designsystem.component.AutoResizingText
 import com.scrolless.app.designsystem.theme.LocalIsLightTheme
@@ -78,9 +79,11 @@ fun WeekdayAverageSection(
     weekdayReelAverages: Map<DayOfWeek, Double> = emptyMap(),
     selectedPeriod: UsageAveragePeriod = UsageAveragePeriod.LAST_WEEK,
     onPeriodSelected: (UsageAveragePeriod) -> Unit = {},
+    reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
 ) {
     val maxValue = weekdayAverages.maxOfOrNull { it.averageMillis } ?: 0L
     var menuExpanded by remember { mutableStateOf(false) }
+    var tappedDay by remember { mutableStateOf<DayOfWeek?>(null) }
     // Same order in every bar and in the legend: the app with the most time overall comes first
     val appOrder = remember(weekdayAverages) {
         weekdayAverages
@@ -167,10 +170,15 @@ fun WeekdayAverageSection(
                 weekdayAverages.forEach { average ->
                     WeekdayAverageBar(
                         average = average,
-                        averageReels = weekdayReelAverages[average.dayOfWeek],
+                        averageReels = weekdayReelAverages[average.dayOfWeek].takeIf { reelCountStyle != ReelCountStyle.Off },
+                        showReelCount = reelCountStyle == ReelCountStyle.Banner || tappedDay == average.dayOfWeek,
                         maxValue = maxValue,
                         appOrder = appOrder,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = reelCountStyle == ReelCountStyle.SmallText) {
+                                tappedDay = average.dayOfWeek.takeIf { it != tappedDay }
+                            },
                     )
                 }
             }
@@ -221,6 +229,7 @@ fun WeekdayAverageBar(
     appOrder: List<BlockableApp>,
     modifier: Modifier = Modifier,
     averageReels: Double? = null,
+    showReelCount: Boolean = true,
 ) {
     val fraction = if (maxValue > 0L) {
         average.averageMillis.toFloat() / maxValue.toFloat()
@@ -258,7 +267,7 @@ fun WeekdayAverageBar(
     ) {
         // Left out when there is no counted day, so bars stay aligned at the bottom
         // Just the number, so it fits at a readable size in a bar this narrow
-        reelCount?.let {
+        reelCount?.takeIf { showReelCount }?.let {
             AutoResizingText(
                 text = it.toString(),
                 modifier = Modifier.fillMaxWidth(),

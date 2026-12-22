@@ -19,6 +19,7 @@ package com.scrolless.app.data
 import androidx.room.Room
 import com.scrolless.app.core.data.database.ScrollessDatabase
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ReelCountStyle
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,12 +40,13 @@ class ReelLimitMigrationTest {
         .addMigrations(
             ScrollessDatabase.MIGRATION_16_17,
             ScrollessDatabase.MIGRATION_17_18,
+            ScrollessDatabase.MIGRATION_18_19,
         )
         .allowMainThreadQueries()
         .build()
 
     @Test
-    fun `upgrading from 16 keeps the settings and the reel counts and starts with no reel limit`() = runBlocking {
+    fun `upgrading from 16 keeps the settings and the reel counts and starts with no reel limit and a small text count`() = runBlocking {
         val date = LocalDate.of(2026, 1, 2)
         openDatabase().apply {
             val db = openHelper.writableDatabase
@@ -59,11 +61,15 @@ class ReelLimitMigrationTest {
         val counts = upgraded.reelCountDao().observeRange(date, date).first()
         upgraded.userSettingsDao().configureReelLimit(30)
         val afterConfigure = upgraded.userSettingsDao().getUserSettings()
+        upgraded.userSettingsDao().setReelCountStyle(ReelCountStyle.Off)
+        val chosenStyle = upgraded.userSettingsDao().getReelCountStyle().first()
         upgraded.close()
 
         assertEquals(true, settings.dailyLimitEnabled)
         assertEquals(90_000L, settings.dailyLimit)
         assertEquals(0, settings.reelLimit)
+        assertEquals(ReelCountStyle.SmallText, settings.reelCountStyle)
+        assertEquals(ReelCountStyle.Off, chosenStyle)
         assertEquals(listOf(BlockableApp.REELS to 7), counts.map { it.app to it.count })
         assertEquals(true, afterConfigure.reelLimitEnabled)
         assertEquals(30, afterConfigure.reelLimit)

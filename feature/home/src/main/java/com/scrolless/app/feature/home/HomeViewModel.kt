@@ -24,6 +24,7 @@ import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
 import com.scrolless.app.core.model.BlockingSettings
 import com.scrolless.app.core.model.IntervalUsage
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.core.model.usage.DailyUsageTotal
 import com.scrolless.app.core.model.usage.calculateWeekdayAverages
@@ -198,12 +199,14 @@ class HomeViewModel @Inject constructor(
         currentDate.flatMapLatest { date -> sessionSegmentStore.observeTotalDuration(date) },
         sessionSegmentsForCurrentDay,
         currentDate.flatMapLatest { date -> reelCountStore.observeDay(date).map { it.values.sum() } },
-    ) { blockingConfig, currentUsage, usageSegment, todayReelCount ->
+        userSettingsStore.getReelCountStyle(),
+    ) { blockingConfig, currentUsage, usageSegment, todayReelCount, reelCountStyle ->
         UsageSnapshot(
             blockingConfig = blockingConfig,
             currentUsage = currentUsage,
             sessionSegment = usageSegment,
             todayReelCount = todayReelCount,
+            reelCountStyle = reelCountStyle,
         )
     }
 
@@ -244,6 +247,7 @@ class HomeViewModel @Inject constructor(
             intervalUsage = usage.blockingConfig.intervalUsage,
             currentUsage = usage.currentUsage,
             todayReelCount = usage.todayReelCount,
+            reelCountStyle = usage.reelCountStyle,
             limits = limits,
             pauseUntilMillis = pauseUntil,
             pauseDurationMillis = pauseDuration,
@@ -431,6 +435,7 @@ data class HomeUiState(
     val intervalUsage: IntervalUsage = IntervalUsage.NOT_STARTED,
     val currentUsage: Long = 0L,
     val todayReelCount: Int = 0,
+    val reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
     val limits: LimitStatus = LimitStatus(),
     val requestReview: Boolean = false,
     val pauseUntilMillis: Long = 0L,
@@ -573,4 +578,5 @@ private data class UsageSnapshot(
     val currentUsage: Long,
     val sessionSegment: List<SessionSegment>,
     val todayReelCount: Int,
+    val reelCountStyle: ReelCountStyle,
 )
