@@ -63,6 +63,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +72,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.model.SessionSegment
 import com.scrolless.app.designsystem.component.AutoResizingText
 import com.scrolless.app.designsystem.theme.LocalIsLightTheme
@@ -98,7 +101,12 @@ val ANALYTICS_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("E
 val ANALYTICS_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
-fun InlineUsageAnalyticsPanel(analytics: UsageAnalyticsUiState, sessionChunksExpanded: Boolean, onToggleSessionChunks: () -> Unit) {
+fun InlineUsageAnalyticsPanel(
+    analytics: UsageAnalyticsUiState,
+    sessionChunksExpanded: Boolean,
+    onToggleSessionChunks: () -> Unit,
+    reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -107,6 +115,7 @@ fun InlineUsageAnalyticsPanel(analytics: UsageAnalyticsUiState, sessionChunksExp
             analytics = analytics,
             sessionChunksExpanded = sessionChunksExpanded,
             onToggleSessionChunks = onToggleSessionChunks,
+            reelCountStyle = reelCountStyle,
         )
     }
 }
@@ -116,6 +125,7 @@ fun UsageAnalyticsDayPage(
     analytics: UsageAnalyticsUiState,
     sessionChunksExpanded: Boolean = false,
     onToggleSessionChunks: () -> Unit = {},
+    reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -125,13 +135,20 @@ fun UsageAnalyticsDayPage(
             analytics = analytics,
             sessionChunksExpanded = sessionChunksExpanded,
             onToggleSessionChunks = onToggleSessionChunks,
+            reelCountStyle = reelCountStyle,
         )
     }
 }
 
 @Composable
-fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded: Boolean, onToggleSessionChunks: () -> Unit) {
+fun UsageTimelineSection(
+    analytics: UsageAnalyticsUiState,
+    sessionChunksExpanded: Boolean,
+    onToggleSessionChunks: () -> Unit,
+    reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText,
+) {
     val sessionSegments = analytics.sessionSegments
+    val headerReelCount = if (reelCountStyle == ReelCountStyle.Banner) analytics.dayReelCount else 0
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier
@@ -157,7 +174,7 @@ fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (sessionSegments.isNotEmpty() || analytics.dayReelCount > 0) {
+                if (sessionSegments.isNotEmpty() || headerReelCount > 0) {
                     Surface(
                         shape = RoundedCornerShape(100.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -190,15 +207,15 @@ fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded
                                     maxLines = 1,
                                 )
                             }
-                            if (analytics.dayReelCount > 0) {
+                            if (headerReelCount > 0) {
                                 if (sessionSegments.isNotEmpty()) {
                                     SummarySeparator()
                                 }
                                 Text(
                                     text = pluralStringResource(
                                         R.plurals.usage_analytics_reel_count,
-                                        analytics.dayReelCount,
-                                        analytics.dayReelCount,
+                                        headerReelCount,
+                                        headerReelCount,
                                     ),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -279,7 +296,7 @@ fun UsageTimelineSection(analytics: UsageAnalyticsUiState, sessionChunksExpanded
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             sessionSegments.forEach { segment ->
-                                SessionChunkRow(segment = segment)
+                                SessionChunkRow(segment = segment, reelCountStyle = reelCountStyle)
                             }
                         }
                     }
@@ -432,12 +449,12 @@ private fun SummarySeparator() {
 }
 
 @Composable
-fun SessionChunkRow(segment: SessionSegment) {
+fun SessionChunkRow(segment: SessionSegment, reelCountStyle: ReelCountStyle = ReelCountStyle.SmallText) {
     val lightTheme = LocalIsLightTheme.current
     val startTime = segment.startDateTime.toLocalTime()
     val endTime = segment.startDateTime.plusNanos(TimeUnit.MILLISECONDS.toNanos(segment.durationMillis)).toLocalTime()
     val duration = segment.durationMillis.formatAnalyticsDuration()
-    val durationAndReels = if (segment.reelCount > 0) {
+    val durationAndReels = if (reelCountStyle != ReelCountStyle.Off && segment.reelCount > 0) {
         stringResource(
             R.string.usage_analytics_duration_and_reels,
             duration,
@@ -445,6 +462,13 @@ fun SessionChunkRow(segment: SessionSegment) {
         )
     } else {
         duration
+    }
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val durationPill = buildAnnotatedString {
+        append(durationAndReels)
+        if (reelCountStyle == ReelCountStyle.SmallText) {
+            addStyle(SpanStyle(color = mutedColor, fontWeight = FontWeight.Normal), duration.length, durationAndReels.length)
+        }
     }
     Row(
         modifier = Modifier.padding(start = 10.dp, end = 10.dp),
@@ -480,7 +504,7 @@ fun SessionChunkRow(segment: SessionSegment) {
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             AutoResizingText(
-                text = durationAndReels,
+                text = durationPill,
                 modifier = Modifier
                     .widthIn(min = 54.dp, max = 140.dp)
                     .padding(horizontal = 8.dp, vertical = 5.dp),

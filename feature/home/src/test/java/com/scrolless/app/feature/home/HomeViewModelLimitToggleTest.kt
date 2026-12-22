@@ -19,13 +19,16 @@ package com.scrolless.app.feature.home
 import com.scrolless.app.core.blocking.time.SystemTimeProvider
 import com.scrolless.app.core.model.BlockOption
 import com.scrolless.app.core.model.BlockingConfig
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.UserSettingsStore
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -36,7 +39,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelLimitToggleTest {
 
-    private val userSettingsStore = mockk<UserSettingsStore>(relaxed = true)
+    private val userSettingsStore = mockk<UserSettingsStore>(relaxed = true) {
+        every { getReelCountStyle() } returns flowOf(ReelCountStyle.SmallText)
+    }
     private val blockingConfigRepository = mockk<BlockingConfigRepository>(relaxed = true)
 
     @Before

@@ -16,6 +16,7 @@
  */
 package com.scrolless.app.core.repository
 
+import com.scrolless.app.core.model.ReelCountStyle
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,9 @@ interface UserSettingsStore {
 
     fun getFinishCurrentReel(): Flow<Boolean>
     suspend fun setFinishCurrentReel(enabled: Boolean)
+
+    fun getReelCountStyle(): Flow<ReelCountStyle>
+    suspend fun setReelCountStyle(style: ReelCountStyle)
 
     fun getIncludeStories(): Flow<Boolean>
     suspend fun setIncludeStories(enabled: Boolean)

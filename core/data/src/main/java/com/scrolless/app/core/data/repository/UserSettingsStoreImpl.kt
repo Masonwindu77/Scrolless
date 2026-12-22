@@ -17,6 +17,7 @@
 package com.scrolless.app.core.data.repository
 
 import com.scrolless.app.core.data.database.dao.UserSettingsDao
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.repository.UserSettingsStore
 import java.time.Instant
 import java.time.LocalDate
@@ -212,4 +213,8 @@ class UserSettingsStoreImpl @Inject constructor(private val userSettingsDao: Use
         _reviewPromptLastAttemptAt.value = timestamp
         userSettingsDao.setReviewPromptLastAttemptAt(timestamp)
     }
+
+    override fun getReelCountStyle(): Flow<ReelCountStyle> = userSettingsDao.getReelCountStyle()
+
+    override suspend fun setReelCountStyle(style: ReelCountStyle) = userSettingsDao.setReelCountStyle(style)
 }

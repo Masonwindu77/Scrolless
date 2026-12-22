@@ -39,6 +39,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -66,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.designsystem.theme.LocalSharedTransitionScope
 import com.scrolless.app.designsystem.theme.SETTINGS_TRANSITION_KEY
 import com.scrolless.app.designsystem.theme.ScrollessTheme
@@ -89,6 +93,7 @@ fun SettingsScreen(
         onTimerOverlayEnabledChange = viewModel::onTimerOverlayEnabledChange,
         onIncludeStoriesChange = viewModel::onIncludeStoriesChange,
         onFinishCurrentReelChange = viewModel::onFinishCurrentReelChange,
+        onReelCountStyleChange = viewModel::onReelCountStyleChange,
         onNavigateBack = onNavigateBack,
         extraSections = extraSections,
     )
@@ -103,6 +108,7 @@ private fun SettingsScreenContent(
     onTimerOverlayEnabledChange: (Boolean) -> Unit,
     onIncludeStoriesChange: (Boolean) -> Unit,
     onFinishCurrentReelChange: (Boolean) -> Unit,
+    onReelCountStyleChange: (ReelCountStyle) -> Unit,
     onNavigateBack: () -> Unit,
     extraSections: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -211,6 +217,13 @@ private fun SettingsScreenContent(
                 TimerOverlayItem(
                     checked = uiState.timerOverlayEnabled,
                     onCheckedChange = onTimerOverlayEnabledChange,
+                )
+
+                SettingsDivider()
+
+                ReelCountStyleItem(
+                    selected = uiState.reelCountStyle,
+                    onSelect = onReelCountStyleChange,
                 )
             }
 
@@ -359,6 +372,51 @@ private fun TimerOverlayItem(checked: Boolean, onCheckedChange: (Boolean) -> Uni
     )
 }
 
+@Composable
+private fun ReelCountStyleItem(selected: ReelCountStyle, onSelect: (ReelCountStyle) -> Unit, modifier: Modifier = Modifier) {
+    val hapticHelper = rememberHapticHelper()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_reel_count_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.settings_reel_count_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ReelCountStyle.entries.forEachIndexed { index, style ->
+                SegmentedButton(
+                    selected = style == selected,
+                    onClick = {
+                        hapticHelper.playTick()
+                        onSelect(style)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = ReelCountStyle.entries.size),
+                ) {
+                    Text(
+                        text = stringResource(
+                            when (style) {
+                                ReelCountStyle.Off -> R.string.settings_reel_count_off
+                                ReelCountStyle.SmallText -> R.string.settings_reel_count_small_text
+                                ReelCountStyle.Banner -> R.string.settings_reel_count_banner
+                            },
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Shows a toggle with its description and an optional smaller note for feature limitations. */
 @Composable
 private fun SettingsSwitchItem(
@@ -428,6 +486,7 @@ private fun SettingsScreenPreview() {
             onNavigateBack = {},
             onAllowVideosSentByDmChange = {},
             onTimerOverlayEnabledChange = {},
+            onReelCountStyleChange = {},
             onIncludeStoriesChange = {},
             onFinishCurrentReelChange = {},
         )

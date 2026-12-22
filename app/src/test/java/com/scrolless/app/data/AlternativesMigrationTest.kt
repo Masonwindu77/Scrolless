@@ -41,6 +41,7 @@ class AlternativesMigrationTest {
             ScrollessDatabase.MIGRATION_15_16,
             ScrollessDatabase.MIGRATION_16_17,
             ScrollessDatabase.MIGRATION_17_18,
+            ScrollessDatabase.MIGRATION_18_19,
         )
         .allowMainThreadQueries()
         .build()

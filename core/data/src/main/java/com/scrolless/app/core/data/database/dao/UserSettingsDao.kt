@@ -19,6 +19,7 @@ package com.scrolless.app.core.data.database.dao
 import androidx.room.Dao
 import androidx.room.Query
 import com.scrolless.app.core.data.database.model.UserSettingsEntity
+import com.scrolless.app.core.model.ReelCountStyle
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -153,4 +154,10 @@ abstract class UserSettingsDao : BaseDao<UserSettingsEntity> {
 
     @Query("UPDATE user_settings SET finish_current_reel = :enabled WHERE id = 1")
     abstract suspend fun setFinishCurrentReel(enabled: Boolean)
+
+    @Query("SELECT reel_count_style FROM user_settings WHERE id = 1")
+    abstract fun getReelCountStyle(): Flow<ReelCountStyle>
+
+    @Query("UPDATE user_settings SET reel_count_style = :style WHERE id = 1")
+    abstract suspend fun setReelCountStyle(style: ReelCountStyle)
 }

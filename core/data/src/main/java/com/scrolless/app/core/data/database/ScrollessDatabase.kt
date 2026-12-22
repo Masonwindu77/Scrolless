@@ -40,7 +40,7 @@ import com.scrolless.app.core.data.database.model.UserSettingsEntity
         ReelCountEntity::class,
         AlternativeEntity::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = false,
 )
 @TypeConverters(LocalDateTypeConverters::class, BlockableAppTypeConverters::class, LocalDateTimeTypeConverters::class)
@@ -428,6 +428,11 @@ abstract class ScrollessDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE user_settings")
                 db.execSQL("ALTER TABLE user_settings_new RENAME TO user_settings")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_user_settings_id ON user_settings (id)")
+            }
+        }
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN reel_count_style TEXT NOT NULL DEFAULT 'SmallText'")
             }
         }
     }

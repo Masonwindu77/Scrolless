@@ -18,6 +18,7 @@ package com.scrolless.app.feature.home
 
 import com.scrolless.app.core.blocking.time.TimeProvider
 import com.scrolless.app.core.model.BlockableApp
+import com.scrolless.app.core.model.ReelCountStyle
 import com.scrolless.app.core.repository.BlockingConfigRepository
 import com.scrolless.app.core.repository.ReelCountStore
 import com.scrolless.app.core.repository.SessionSegmentStore
@@ -58,6 +59,7 @@ class HomeViewModelNewDayTest {
         every { getHasSeenAccessibilityExplainer() } returns flowOf(true)
         every { getHasSeenBackgroundSetup() } returns flowOf(true)
         every { getPauseUntil() } returns flowOf(0L)
+        every { getReelCountStyle() } returns flowOf(ReelCountStyle.SmallText)
         every { getPauseDuration() } returns flowOf(0L)
     }
     private val blockingConfigRepository = mockk<BlockingConfigRepository> {
